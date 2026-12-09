@@ -205,6 +205,12 @@
           "endedAt": {
             ".validate": "newData.isNumber() && newData.val() <= now"
           },
+          "masuk": {
+            ".validate": "newData.val() === 'wa' || newData.val() === 'pin'"
+          },
+          "by": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
           "$other": {
             ".validate": false
           }
@@ -224,7 +230,7 @@
           ".read": "auth != null",
           "$uid": {
             ".write": "auth != null && ((auth.uid === $uid && ((data.exists() && newData.exists()) || root.child('kc/' + $pin + '/meta/status').val() === 'lobby')) || root.child('kc/' + $pin + '/meta/host').val() === auth.uid)",
-            ".validate": "newData.hasChildren(['name', 'kelas', 'key', 'online', 'at']) && newData.parent().parent().child('names/' + newData.child('key').val()).val() === $uid",
+            ".validate": "newData.hasChildren(['name', 'kelas', 'key', 'online', 'at']) && newData.parent().parent().child('names/' + newData.child('key').val()).val() === $uid && (root.child('kc/' + $pin + '/meta/masuk').val() !== 'wa' || newData.parent().parent().child('tick/' + $uid).exists())",
             "name": {
               ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9 .'-]{1,24}$/) && (!data.exists() || newData.val() === data.val())"
             },
@@ -243,6 +249,19 @@
             "$other": {
               ".validate": false
             }
+          }
+        },
+        "inv": {
+          ".read": "auth != null && root.child('kc/' + $pin + '/meta/host').val() === auth.uid",
+          "$tok": {
+            ".write": "auth != null && root.child('kc/' + $pin + '/meta/host').val() === auth.uid",
+            ".validate": "$tok.matches(/^[A-Za-z0-9]{12,40}$/) && newData.val() === true"
+          }
+        },
+        "tick": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && (!data.exists() || data.val() === newData.val())",
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{12,40}$/) && root.child('kc/' + $pin + '/inv/' + newData.val()).val() === true"
           }
         },
         "names": {

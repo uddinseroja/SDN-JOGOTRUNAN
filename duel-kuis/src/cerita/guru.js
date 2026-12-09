@@ -45,6 +45,8 @@ export function shortOk(v, k, alt) {
   return [k, ...String(alt || '').split('|')].map(norm).filter(Boolean)
     .some((y) => x === y || (y.length >= 4 && lev(x, y) <= (y.length >= 9 ? 2 : 1)));
 }
+const TOK_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+const token = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => TOK_CH[x % TOK_CH.length]).join('');
 const keyText = (q) => (q.tp === 'pg' ? q.o[q.k] : q.k);
 const fmtDate = (t) => new Date(t).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 const JL = Object.fromEntries(JENIS.map((j) => [j.id, j.label]));
@@ -363,9 +365,9 @@ async function doImport() {
 
 // ================================================================ PERMAINAN
 function gameFormHtml() {
-  const g = load('gset') || { kelas: '', kat: '', tkt: '', n: 1, read: 0, ans: 90, mode: 'acak' };
+  const g = load('gset') || { kelas: '', kat: '', tkt: '', n: 1, read: 0, ans: 90, mode: 'acak', masuk: 'wa' };
   return `<div class="card"><h2>🎮 Buat Permainan Baru</h2>
-<p class="mut">Pilih cerita, atur waktu, lalu bagikan PIN kepada siswa.</p>
+<p class="mut">Pilih cerita, atur waktu, pilih cara siswa masuk, lalu undang siswa.</p>
 <form id="gForm">
 <label>Judul permainan<input name="title" maxlength="80" placeholder="Contoh: Literasi Kelas 5A" value="${esc(g.title || '')}"></label>
 <div class="grid3">
@@ -376,10 +378,16 @@ function gameFormHtml() {
 <label>Waktu membaca<select name="read"><option value="0">Ikuti durasi tiap cerita</option>${READ_OPTS.map((s) => `<option value="${s}"${+g.read === s ? ' selected' : ''}>${s} detik</option>`).join('')}</select></label>
 <label>Waktu menjawab 5 kartu<select name="ans">${ANS_OPTS.map((s) => `<option value="${s}"${+g.ans === s ? ' selected' : ''}>${s} detik</option>`).join('')}</select></label>
 </div>
+<h3>Cara siswa masuk</h3>
+<div class="masuk">
+<label class="opt"><input type="radio" name="masuk" value="wa"${g.masuk !== 'pin' ? ' checked' : ''}><span><b>📲 Undangan WhatsApp</b><small>Kirim tautan undangan ke grup kelas/chat siswa. Siswa cukup mengetuk tautan, lalu mengisi nama dan kelas. Hanya yang punya tautan yang bisa masuk.</small></span></label>
+<label class="opt"><input type="radio" name="masuk" value="pin"${g.masuk === 'pin' ? ' checked' : ''}><span><b>🔢 Kode PIN</b><small>Tayangkan atau kirim kode 6 angka. Siswa membuka <b>${esc(location.host)}/cerita</b> lalu mengetik kodenya.</small></span></label>
+</div>
+<h3>Pilih cerita</h3>
 <div class="seg"><label><input type="radio" name="mode" value="acak"${g.mode !== 'pilih' ? ' checked' : ''}> 🎲 Pilih cerita secara acak</label><label><input type="radio" name="mode" value="pilih"${g.mode === 'pilih' ? ' checked' : ''}> ✋ Pilih cerita sendiri</label></div>
 <div id="gPick"></div>
 <p class="err" id="gErr" role="alert"></p>
-<button class="btn pri big" type="submit">🎲 Buat Permainan &amp; Dapatkan PIN</button>
+<button class="btn pri big" type="submit">🎲 Buat Permainan</button>
 </form></div>
 ${S.last ? `<div class="card"><h3>🏁 Hasil terakhir: ${esc(S.last.title)}</h3><p class="mut">${S.last.players.length} pemain · ${fmtDate(S.last.endedAt)}</p><div class="row">${resButtons('last')}</div></div>` : ''}`;
 }
@@ -401,11 +409,12 @@ async function createGame(ev) {
   ev.preventDefault();
   unlockAudio();
   const g = readGameForm();
-  save('gset', { title: g.title, kelas: g.kelas, kat: g.kat, tkt: g.tkt, n: g.n, read: g.read, ans: g.ans, mode: g.mode });
+  save('gset', { title: g.title, kelas: g.kelas, kat: g.kat, tkt: g.tkt, n: g.n, read: g.read, ans: g.ans, mode: g.mode, masuk: g.masuk });
   const pool = filtered({ kelas: g.kelas, kat: g.kat, tkt: g.tkt, q: '' });
   const chosen = g.mode === 'pilih' ? g.picked.map((id) => S.stories.find((s) => s.id === id)).filter(Boolean).slice(0, 5) : shuffle([...pool]).slice(0, +g.n);
   if (!chosen.length) return ($('#gErr').textContent = g.mode === 'pilih' ? 'Centang minimal satu cerita.' : 'Belum ada cerita yang cocok. Ubah pilihan kelas/kategori/tingkat atau tambah cerita di Bank Cerita.');
   if (S.pin) await dropGame();
+  const masuk = g.masuk === 'pin' ? 'pin' : 'wa';
   busy('🎲 Membuat permainan…');
   const { D } = fb;
   try {
@@ -415,9 +424,16 @@ async function createGame(ev) {
         await D.set(R(`kc/${pin}/meta`), {
           host: S.user.uid, status: 'lobby', createdAt: D.serverTimestamp(), title: g.title || `Kartu Cerita ${new Date().toLocaleDateString('id-ID')}`,
           rounds: chosen.length, readSec: +g.read, ansSec: +g.ans, ids: chosen.map((s) => s.id), hostOn: true,
+          masuk, by: String(S.user.displayName || '').slice(0, 40),
         });
       } catch (e) { if (/permission/i.test(e.message)) continue; throw e; }
       await D.set(R(`kc/${pin}/state`), { ph: 'lobby', r: 0 });
+      if (masuk === 'wa') {
+        // Kode rahasia undangan: hanya ada di tautan WhatsApp dan tidak bisa dibaca siswa dari database.
+        const tok = token();
+        await D.set(R(`kc/${pin}/inv/${tok}`), true);
+        save('inv_' + pin, tok);
+      }
       const mine = (load('mine') || []).filter((p) => p !== pin).slice(-9);
       save('mine', [...mine, pin]);
       sfx('join');
@@ -432,7 +448,11 @@ function host(pin) {
   const { D } = fb;
   stopHost();
   S.pin = pin; S.tab = 'game'; S.ans = {}; S.st = null; S.meta = null;
+  S.inv = load('inv_' + pin);
   save('live', pin);
+  if (!S.inv) {
+    D.get(P('inv')).then((s) => { const k = Object.keys(s.val() || {})[0]; if (k && S.pin === pin) { S.inv = k; save('inv_' + pin, k); liveRender(true); } }).catch(() => {});
+  }
   const on = (p, fn) => S.un.push(D.onValue(P(p), (s) => fn(s.val()), () => {}));
   D.onDisconnect(P('meta/hostOn')).set(false);
   D.set(P('meta/hostOn'), true).catch(() => {});
@@ -546,7 +566,7 @@ async function kick(uid) {
 async function dropGame() {
   const pin = S.pin;
   stopHost();
-  S.pin = null; S.meta = null; S.st = null; S.pl = {}; S.bd = {}; S.ans = {};
+  S.pin = null; S.meta = null; S.st = null; S.pl = {}; S.bd = {}; S.ans = {}; S.inv = null;
   save('live', null);
   clearTimeout(S.delT);
   if (pin) await fb.D.remove(R(`kc/${pin}`)).catch(() => {});
@@ -604,7 +624,20 @@ function ranking() {
   rows.forEach((r, i) => { r.rank = i && r.s === rows[i - 1].s && r.w === rows[i - 1].w ? rows[i - 1].rank : i + 1; });
   return rows;
 }
-const joinUrl = () => `${location.origin}${location.pathname.replace(/guru(\.html)?$/, '')}cerita?pin=${S.pin}${EMU ? '&emu=1' : ''}`;
+const siteUrl = () => `${location.origin}${location.pathname.replace(/guru(\.html)?$/, '')}`;
+const isWa = () => S.meta?.masuk === 'wa';
+// Mode undangan: tautan berisi PIN + kode rahasia. Mode kode: alamat halaman siswa (kode diketik siswa).
+const joinUrl = () => (isWa() ? `${siteUrl()}cerita?pin=${S.pin}&u=${S.inv}${EMU ? '&emu=1' : ''}` : `${siteUrl()}cerita${EMU ? '?emu=1' : ''}`);
+function inviteText() {
+  const m = S.meta || {};
+  const dari = S.user?.displayName ? ` dari ${S.user.displayName}` : '';
+  if (isWa()) {
+    return `📩 *Undangan Kartu Cerita 5W1H*${dari}\n📚 ${m.title}\n\n👉 Ketuk tautan ini untuk ikut bermain:\n${joinUrl()}\n\nIsi nama dan kelas, lalu tunggu permainan dimulai. Selamat bermain! 🃏`;
+  }
+  return `📚 *Kartu Cerita 5W1H* — ${m.title}\n\n1️⃣ Buka ${joinUrl()}\n2️⃣ Masukkan kode: *${S.pin}*\n3️⃣ Isi nama dan kelas, lalu tunggu permainan dimulai.\n\nSelamat bermain! 🃏`;
+}
+const waHref = () => 'https://wa.me/?text=' + encodeURIComponent(inviteText());
+const shareBtns = () => `<div class="row center"><button class="btn sm ghost" data-act="copyMsg">📋 Salin pesan</button>${isWa() ? '<button class="btn sm ghost" data-act="copyLink">🔗 Salin tautan</button>' : ''}${navigator.share ? '<button class="btn sm ghost" data-act="share">📤 Bagikan lainnya</button>' : ''}</div>`;
 function renderGame() {
   if (!S.pin) { view().innerHTML = gameFormHtml(); updPick(); return; }
   liveRender(true);
@@ -612,7 +645,7 @@ function renderGame() {
 function liveRender(force) {
   if (S.tab !== 'game' || !S.pin) return;
   const st = S.st;
-  const key = st ? `${st.ph}|${st.r}|${S.last ? 1 : 0}` : 'load';
+  const key = st ? `${st.ph}|${st.r}|${S.last ? 1 : 0}|${S.inv || ''}|${S.meta?.masuk || ''}` : 'load';
   if (force || key !== S.liveKey) { S.liveKey = key; view().innerHTML = liveHtml(); }
   updLive();
 }
@@ -620,10 +653,19 @@ function liveHtml() {
   const st = S.st;
   const m = S.meta;
   if (!st || !m) return '<div class="card center"><div class="spin dark"></div><p>Menyambungkan permainan…</p></div>';
-  const bar = `<div class="livebar"><span class="pill">PIN <b>${S.pin}</b></span><span class="pill">${esc(m.title)}</span>${st.ph !== 'lobby' && st.ph !== 'final' ? `<span class="pill">📖 Cerita ${st.r + 1}/${m.rounds}</span>` : ''}<span class="pill" id="onl"></span>${m.hostOn === false ? '' : ''}</div>`;
+  const bar = `<div class="livebar"><span class="pill">PIN <b>${S.pin}</b></span><span class="pill">${esc(m.title)}</span><span class="pill">${m.masuk === 'wa' ? '📲 Undangan WA' : '🔢 Kode PIN'}</span>${st.ph !== 'lobby' && st.ph !== 'final' ? `<span class="pill">📖 Cerita ${st.r + 1}/${m.rounds}</span>` : ''}<span class="pill" id="onl"></span>${m.hostOn === false ? '' : ''}</div>`;
   const endBtn = st.ph !== 'final' ? '<button class="btn danger" data-act="endGame">🛑 Akhiri permainan</button>' : '';
   if (st.ph === 'lobby') {
-    return `${bar}<div class="grid-live"><div class="card center pinbox"><p>Buka di HP siswa:</p><b class="url">${esc(location.host)}/cerita</b><p>lalu masukkan PIN</p><div class="bigpin">${S.pin.slice(0, 3)} ${S.pin.slice(3)}</div><button class="btn sm sec" data-act="copyLink">📋 Salin tautan untuk grup kelas</button></div>
+    const box = isWa()
+      ? (S.inv
+        ? `<div class="card center pinbox invite"><div class="big">📲</div><h3>Undang siswa lewat WhatsApp</h3><p class="mut sm">Kirim tautan undangan ke grup kelas atau chat siswa. Siswa cukup mengetuk tautan, lalu mengisi nama dan kelas.</p>
+<a class="btn wa big" id="waBtn" href="${esc(waHref())}" target="_blank" rel="noopener">💬 Kirim Undangan via WhatsApp</a>${shareBtns()}
+<input class="invlink" id="invLink" readonly value="${esc(joinUrl())}" aria-label="Tautan undangan" onclick="this.select()">
+<p class="mut sm">🔒 Khusus undangan: siswa yang hanya tahu PIN <b>${S.pin}</b> tidak bisa masuk tanpa tautan ini.</p></div>`
+        : '<div class="card center pinbox"><div class="spin dark"></div><p>Menyiapkan tautan undangan…</p></div>')
+      : `<div class="card center pinbox"><p>Buka di HP siswa:</p><b class="url">${esc(location.host)}/cerita</b><p>lalu masukkan kode</p><div class="bigpin">${S.pin.slice(0, 3)} ${S.pin.slice(3)}</div>
+<a class="btn wa" id="waBtn" href="${esc(waHref())}" target="_blank" rel="noopener">💬 Kirim Kode via WhatsApp</a>${shareBtns()}</div>`;
+    return `${bar}<div class="grid-live">${box}
 <div class="card"><h3>👥 <span id="pc">0</span> siswa sudah masuk</h3><div id="plist" class="chips"></div>
 <p class="mut sm">⏱️ Membaca: ${m.readSec ? m.readSec + ' detik' : 'sesuai durasi cerita'} · Menjawab: ${m.ansSec} detik · ${m.rounds} cerita</p></div></div>
 <div class="row"><button class="btn pri big" data-act="start" id="startBtn">▶ Mulai Permainan</button><button class="btn ghost" data-act="cancel">Batalkan</button></div>`;
@@ -664,7 +706,7 @@ function updLive() {
   if (o) o.textContent = `🟢 ${onl}/${ids.length} online`;
   if (st.ph === 'lobby') {
     $('#pc').textContent = ids.length;
-    $('#plist').innerHTML = ids.length ? ids.map((u) => `<span class="chip${S.pl[u].online ? '' : ' off'}">${esc(S.pl[u].name)} <small>${esc(S.pl[u].kelas)}</small><button data-act="kick" data-u="${u}" aria-label="Keluarkan">✕</button></span>`).join('') : '<p class="mut">Menunggu siswa memasukkan PIN…</p>';
+    $('#plist').innerHTML = ids.length ? ids.map((u) => `<span class="chip${S.pl[u].online ? '' : ' off'}">${esc(S.pl[u].name)} <small>${esc(S.pl[u].kelas)}</small><button data-act="kick" data-u="${u}" aria-label="Keluarkan">✕</button></span>`).join('') : `<p class="mut">${isWa() ? 'Menunggu siswa membuka tautan undangan…' : 'Menunggu siswa memasukkan kode…'}</p>`;
     const b = $('#startBtn');
     if (b) b.disabled = !ids.length;
   }
@@ -783,10 +825,14 @@ async function delRes(id) {
 function helpHtml() {
   return `<div class="card help"><h2>❓ Panduan Singkat</h2>
 <h3>1. Siapkan bank cerita</h3><ol><li>Buka menu <b>📚 Bank Cerita</b>. Saat pertama masuk, ${CONTOH.length} contoh cerita sudah tersedia.</li><li>Tekan <b>➕ Tambah Cerita</b>, isi judul, kategori, kelas, tingkat, durasi membaca, isi cerita, dan 5 kartu (Siapa, Apa, Di mana, Mengapa, Bagaimana) beserta kunci dan pembahasan.</li><li>Untuk banyak cerita sekaligus: <b>📄 Template CSV</b> → isi di Excel/Google Sheets → simpan sebagai CSV → <b>⬆️ Impor CSV</b>.</li></ol>
-<h3>2. Mulai permainan</h3><ol><li>Menu <b>🎮 Permainan</b>: pilih kelas/kategori/tingkat, jumlah cerita, waktu membaca, dan waktu menjawab.</li><li>Tekan <b>Buat Permainan</b>. Tayangkan PIN di proyektor atau kirim tautannya ke grup kelas.</li><li>Siswa membuka <b>${esc(location.host)}/cerita</b>, mengetik PIN, nama, dan kelas.</li><li>Setelah semua masuk, tekan <b>▶ Mulai Permainan</b>.</li></ol>
+<h3>2. Mulai permainan</h3><ol><li>Menu <b>🎮 Permainan</b>: pilih kelas/kategori/tingkat, jumlah cerita, waktu membaca, dan waktu menjawab.</li><li>Pilih cara siswa masuk: <b>📲 Undangan WhatsApp</b> (siswa mengetuk tautan undangan, hanya pemegang tautan yang bisa masuk) atau <b>🔢 Kode PIN</b> (siswa membuka <b>${esc(location.host)}/cerita</b> dan mengetik kode).</li><li>Tekan <b>Buat Permainan</b>, lalu tekan <b>💬 Kirim via WhatsApp</b> dan pilih grup kelas. Untuk mode kode, PIN juga bisa ditayangkan di proyektor.</li><li>Siswa mengisi nama dan kelas, lalu menunggu.</li><li>Setelah semua masuk, tekan <b>▶ Mulai Permainan</b>.</li></ol>
 <h3>3. Selama bermain</h3><ul><li>Cerita tampil serentak. Saat waktu habis, cerita hilang dan muncul 5 kartu pertanyaan.</li><li>Pantau siapa yang sudah menjawab. Kartu otomatis ditutup saat semua siswa selesai atau waktu habis.</li><li>Bahas jawaban, lalu tekan <b>Cerita berikutnya</b>. Tombol <b>🛑 Akhiri permainan</b> bisa ditekan kapan saja.</li><li>Biarkan halaman guru tetap terbuka selama permainan. Jika tertutup, buka lagi /guru dan permainan berlanjut.</li></ul>
 <h3>4. Hasil</h3><ul><li>Hasil otomatis tersimpan di menu <b>📊 Hasil</b>: nama, benar, salah, nilai (0–100), skor, waktu, dan peringkat.</li><li>Unduh <b>📗 Excel</b> atau <b>📄 CSV</b>, atau <b>🖨️ Cetak</b> laporan.</li></ul>
 <h3>Skor</h3><p>Jawaban benar: ${PTS} poin + bonus kecepatan hingga ${PTS} poin. <b>Nilai</b> = jumlah benar ÷ jumlah kartu × 100.</p></div>`;
+}
+
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg); } catch { prompt('Salin teks ini:', text); }
 }
 
 // ================================================================ peristiwa
@@ -809,7 +855,9 @@ document.addEventListener('click', (e) => {
     exportCSV, template, importCSV: () => $('#csvIn').click(), doImport,
     closeOv, start: startGame, cancel: cancelGame, kick: () => kick(b.dataset.u), skipRead, closeCards, next, endGame,
     newGame: async () => { await dropGame(); render(); },
-    copyLink: async () => { try { await navigator.clipboard.writeText(joinUrl()); toast('📋 Tautan disalin: ' + joinUrl()); } catch { prompt('Salin tautan ini:', joinUrl()); } },
+    copyLink: () => copy(joinUrl(), '🔗 Tautan undangan disalin.'),
+    copyMsg: () => copy(inviteText(), '📋 Pesan disalin. Tempel di WhatsApp, SMS, atau grup kelas.'),
+    share: () => navigator.share({ title: 'Kartu Cerita 5W1H', text: inviteText() }).catch(() => {}),
     xls: () => exportXls(id), csv: () => exportCsvRes(id), print: () => printRes(id),
     student: () => studentDetail(id, +b.dataset.i),
     resOpen: () => { S.detail = resById(id); render(); }, resBack: () => { S.detail = null; render(); }, delRes: () => delRes(id),

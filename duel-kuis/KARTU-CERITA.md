@@ -1,13 +1,14 @@
 # 🃏 Kartu Cerita 5W1H — Misteri Cerita
 
-Game kedua di **Go Pintar**: latihan membaca pemahaman untuk siswa SD. Guru membuat permainan dan membagikan
-**PIN 6 angka**. Cerita tampil serentak di HP semua siswa dengan hitung mundur. Saat waktu habis, cerita hilang
+Game kedua di **Go Pintar**: latihan membaca pemahaman untuk siswa SD. Guru membuat permainan lalu mengundang
+siswa dengan salah satu dari **dua cara masuk**: **📲 undangan WhatsApp** (siswa mengetuk tautan) atau
+**🔢 kode PIN** 6 angka (siswa mengetik kode). Cerita tampil serentak di HP semua siswa dengan hitung mundur. Saat waktu habis, cerita hilang
 dan muncul **5 kartu misteri**: **SIAPA, APA, DI MANA, MENGAPA, BAGAIMANA**. Siswa membuka kartu satu per satu dan
 menjawab. Skor dihitung dari ketepatan dan kecepatan, lalu tampil podium, nilai, dan pembahasan.
 
 | Alamat | Untuk | Isi |
 |---|---|---|
-| `/cerita` | Siswa | Masuk dengan PIN + nama + kelas, lalu bermain. Tautan `/cerita?pin=123456` mengisi PIN otomatis |
+| `/cerita` | Siswa | Mode kode: ketik PIN + nama + kelas. Mode undangan: tautan `/cerita?pin=123456&u=KODE` dari WhatsApp, cukup isi nama + kelas |
 | `/guru` | Guru | Login Google → buat permainan, bank cerita, pantau siswa, arsip hasil, unduh Excel/CSV, cetak laporan |
 | `/` | Semua | Halaman landing Go Pintar (Duel Kuis + Kartu Cerita) |
 
@@ -35,9 +36,14 @@ Versi langsung: <https://go-pintar.web.app/cerita> dan <https://go-pintar.web.ap
 
 **Alur permainan**
 
-1. Guru membuat permainan → sistem membuat **PIN unik 6 angka**.
-2. Siswa masuk dengan **PIN + nama + kelas**. Guru melihat daftar siswa secara langsung dan bisa mengeluarkan
-   siswa yang salah masuk.
+1. Guru membuat permainan → sistem membuat **PIN unik 6 angka** dan guru memilih **cara siswa masuk**:
+
+   | Cara masuk | Guru | Siswa | Siapa yang bisa masuk |
+   |---|---|---|---|
+   | **📲 Undangan WhatsApp** | Tekan **💬 Kirim Undangan via WhatsApp** → pilih grup kelas atau chat siswa (atau **Salin pesan/tautan**) | Mengetuk tautan undangan → layar "Kamu Diundang!" → isi nama dan kelas | Hanya pemegang tautan. Tautan berisi kode rahasia; siswa yang hanya tahu PIN ditolak |
+   | **🔢 Kode PIN** | Tayangkan PIN besar di proyektor, atau tekan **💬 Kirim Kode via WhatsApp** | Membuka `/cerita` → ketik PIN, nama, dan kelas | Siapa saja yang tahu PIN |
+
+2. Guru melihat daftar siswa yang masuk secara langsung dan bisa mengeluarkan siswa yang salah masuk.
 3. **Babak membaca**: kartu cerita (judul, ilustrasi, isi) tampil serentak di semua HP. Hitung mundur 30, 45,
    60, 90, atau 120 detik (atau mengikuti durasi tiap cerita). Pertanyaan belum dikirim ke HP siswa selama membaca.
 4. **Cerita menghilang** (animasi), lalu muncul **5 kartu**: SIAPA, APA, DI MANA, MENGAPA, BAGAIMANA. Kartu
@@ -119,6 +125,8 @@ kc/
       ansSec: 90                  ← waktu menjawab 5 kartu
       ids: ["idCerita1", "idCerita2"]
       hostOn: true                ← false bila halaman guru terputus
+      masuk: "wa" | "pin"         ← cara masuk: undangan WhatsApp atau kode PIN
+      by: "Bu Rina"               ← nama guru (tampil di layar undangan)
       endedAt: 1765260900000
     state/                        ← babak yang sedang berjalan (hanya guru yang menulis)
       ph: "lobby" | "read" | "cards" | "review" | "final"
@@ -133,6 +141,8 @@ kc/
     players/{uidSiswa}/           ← ditulis siswa sendiri saat di ruang tunggu
       name: "Budi", kelas: "5A", key: "budi|5a", online: true, at: 1765260000000
     names/{"budi|5a"}: "uidSiswa" ← klaim nama + kelas (mencegah nama ganda)
+    inv/{kodeRahasia}: true       ← mode undangan: kode di tautan WhatsApp (tidak bisa dibaca siswa)
+    tick/{uidSiswa}: "kodeRahasia" ← tiket masuk siswa (harus cocok dengan inv; tidak bisa dibaca siapa pun)
     answers/r0/{uidSiswa}/{0..4}/ ← jawaban (hanya guru yang bisa membaca)
       v: 2 | "Bu Rina"            ← indeks pilihan (0–3) atau teks jawaban singkat
       t: 8450                     ← milidetik sejak kartu dibuka
@@ -178,6 +188,7 @@ gratis untuk proyek baru.
 | Siswa tidak bisa mengintip jawaban teman | `answers` hanya bisa dibaca guru; `res/{babak}/{uid}` hanya bisa dibaca siswa pemiliknya. |
 | Satu siswa satu kali per sesi | Satu perangkat = satu akun anonim = satu pemain. Nama + kelas harus unik dalam satu permainan (`names/`). Siswa baru tidak bisa masuk setelah permainan dimulai. |
 | PIN unik | PIN dibuat acak, dan aturan database menolak membuat `meta` jika PIN sudah dipakai. |
+| Mode undangan hanya untuk pemegang tautan | Tautan WhatsApp berisi kode rahasia acak 16 karakter yang disimpan di `inv/` (tidak bisa dibaca siswa). Untuk masuk, siswa harus menulis tiket `tick/{uid}` yang cocok dengan kode itu; tanpa tiket, aturan database menolak pendaftaran pemain. Menebak PIN saja tidak cukup. |
 | Skor tidak bisa dipalsukan | Skor, hasil, kunci, dan babak hanya bisa ditulis guru pembuat permainan (`meta/host`). Siswa tidak bisa menulis `state`, `board`, `reveal`, atau `res`. |
 | Hanya guru yang bisa membuat permainan | Membuat `meta` dan menulis Firestore mensyaratkan login Google (`sign_in_provider == "google.com"`). |
 | Hasil tersimpan | Hasil diarsipkan ke Firestore saat permainan selesai/diakhiri (bisa diunduh ulang kapan saja). |
@@ -253,9 +264,14 @@ gratis untuk proyek baru.
    - Isi judul (misalnya "Literasi Kelas 5A").
    - Pilih kelas, kategori, dan tingkat kesulitan (boleh "Semua").
    - Pilih jumlah cerita (1–5), waktu membaca, dan waktu menjawab.
+   - Pilih **cara siswa masuk**: **📲 Undangan WhatsApp** atau **🔢 Kode PIN**.
    - Pilih **🎲 acak** atau **✋ pilih sendiri** (centang cerita yang diinginkan).
-6. Tekan **Buat Permainan & Dapatkan PIN**. Tayangkan layar PIN di proyektor, atau tekan **📋 Salin tautan**
-   dan kirim ke grup kelas.
+6. Tekan **🎲 Buat Permainan**, lalu undang siswa:
+   - **Undangan WhatsApp**: tekan **💬 Kirim Undangan via WhatsApp**, pilih grup kelas (atau chat siswa satu per
+     satu), lalu kirim. Bisa juga **📋 Salin pesan** / **🔗 Salin tautan** untuk ditempel di aplikasi lain.
+     Jangan menayangkan tautannya ke publik, karena siapa pun yang memegang tautan bisa masuk.
+   - **Kode PIN**: tayangkan PIN besar di proyektor, atau tekan **💬 Kirim Kode via WhatsApp**. Pesannya berisi
+     alamat `/cerita` dan kodenya.
 7. Nama siswa muncul satu per satu. Tekan **✕** pada nama untuk mengeluarkan siswa yang salah masuk.
 8. Setelah semua masuk, tekan **▶ Mulai Permainan**.
 9. **Babak membaca**: cerita tampil di semua HP. Tekan **⏭️ Selesai membaca** jika semua siswa sudah selesai
@@ -284,9 +300,13 @@ gratis untuk proyek baru.
 
 ## 7. Panduan siswa langkah demi langkah
 
-1. Buka **`go-pintar.web.app/cerita`** di HP (atau tautan dari guru).
-2. Ketik **PIN** 6 angka dari guru, **nama**, dan **kelas** (contoh: 5A). Tekan **🚀 Masuk Permainan**.
-   Jika nama sudah dipakai teman sekelas, tambahkan inisial, misalnya "Budi S".
+1. Masuk dengan salah satu cara, sesuai pilihan guru:
+   - **📲 Undangan WhatsApp**: ketuk tautan undangan dari guru. Muncul layar **"Kamu Diundang!"** dengan judul
+     permainan. Isi **nama** dan **kelas** (contoh: 5A), lalu tekan **🚀 Terima Undangan & Masuk**.
+   - **🔢 Kode PIN**: buka **`go-pintar.web.app/cerita`**, ketik **PIN** 6 angka dari guru, **nama**, dan
+     **kelas**, lalu tekan **🚀 Masuk Permainan**.
+2. Jika nama sudah dipakai teman sekelas, tambahkan inisial, misalnya "Budi S". Jika muncul pesan "khusus
+   undangan", minta tautan undangan dari guru.
 3. Tunggu di ruang tunggu sampai guru menekan Mulai.
 4. **Baca cerita** dengan teliti sampai hitung mundur habis. Ingat **siapa** tokohnya, **apa** yang terjadi,
    **di mana**, **mengapa**, dan **bagaimana**.
@@ -377,4 +397,6 @@ pembahasan tidak terkirim ke HP siswa sebelum diperiksa, jawaban kedua ditolak, 
 siswa online selesai, skor/benar/salah, podium, arsip Firestore, unduh Excel dan CSV, detail jawaban siswa),
 siswa yang masuk setelah mulai ditolak, siswa dan guru memuat ulang halaman lalu tersambung lagi, mengakhiri
 permainan lebih awal, impor CSV (baru, memperbarui, baris rusak), edit/validasi/hapus cerita, ekspor CSV, bank
-cerita terpisah per guru, dan tampilan HP tanpa gulir ke samping.
+cerita terpisah per guru, tampilan HP tanpa gulir ke samping, serta **dua cara masuk**: mode kode PIN (siswa
+mengetik PIN; pesan WhatsApp berisi kode) dan mode undangan WhatsApp (pesan berisi tautan undangan, siswa yang
+hanya tahu PIN ditolak, tautan dengan kode palsu ditolak, pemegang tautan masuk tanpa mengetik PIN).

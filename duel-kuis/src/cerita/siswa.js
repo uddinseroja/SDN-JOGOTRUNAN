@@ -6,7 +6,10 @@ import {
   fb, configured, now, boot, R, sfx, unlockAudio, toggleMute, isMuted, confetti, ringHtml, setRing, illo, katName, katEmo, toast, busy,
 } from './common.js';
 
+// Tautan undangan WhatsApp: /cerita?pin=123456&u=KODERAHASIA
+const INV = /^[A-Za-z0-9]{12,40}$/.test(QS.get('u') || '') ? QS.get('u') : '';
 const S = {
+  invMeta: null,
   uid: null, pin: null, joined: false, booted: false,
   meta: null, st: null, pl: {}, bd: {}, rv: {}, rs: {}, my: {}, sending: {},
   open: -1, dealt: -1, scr: '', key: '', un: [], subR: {}, lastPh: '', vanish: 0, cheered: {}, finalLoaded: false, lastTick: -1,
@@ -58,6 +61,26 @@ const V = {
 <label>Kelas<input id="kl" maxlength="10" placeholder="Contoh: 5A" value="${esc(m.kelas || '')}" required></label>
 <p class="err" id="jerr" role="alert"></p>
 <button class="btn pri big" type="submit">🚀 Masuk Permainan</button>
+</form>
+<p class="foot"><a href="./">← Go Pintar</a></p>`;
+    },
+  },
+
+  // Dibuka dari tautan undangan guru: PIN sudah terisi, siswa cukup mengisi nama dan kelas.
+  invite: {
+    html: () => {
+      const m = S.invMeta;
+      const me0 = load('me') || {};
+      return `${top()}
+<div class="hero-kc"><div class="deck" aria-hidden="true">${JENIS.map((j, i) => `<span style="--c:${j.c};--i:${i}">${j.emo}</span>`).join('')}</div>
+<h1>Kamu Diundang! 📩</h1><p>${m.by ? `<b>${esc(m.by)}</b> mengundangmu` : 'Gurumu mengundangmu'} bermain Misteri Cerita.</p></div>
+<form class="card" id="joinForm" autocomplete="off">
+<div class="invcard"><b>${esc(m.title)}</b><small>🃏 ${m.rounds} cerita · PIN ${esc(QS.get('pin'))}</small></div>
+<input type="hidden" id="pin" value="${esc(QS.get('pin'))}">
+<label>Nama<input id="nm" maxlength="24" placeholder="Contoh: Budi S" value="${esc(me0.name || '')}" required></label>
+<label>Kelas<input id="kl" maxlength="10" placeholder="Contoh: 5A" value="${esc(me0.kelas || '')}" required></label>
+<p class="err" id="jerr" role="alert"></p>
+<button class="btn pri big" type="submit">🚀 Terima Undangan &amp; Masuk</button>
 </form>
 <p class="foot"><a href="./">← Go Pintar</a></p>`;
     },
@@ -218,6 +241,12 @@ async function join(ev) {
     if (mine) return enter(pin);
     if (meta.status === 'done') return err('Permainan ini sudah selesai.');
     if (meta.status !== 'lobby') return err('Permainan sudah dimulai. Pemain baru tidak bisa masuk lagi.');
+    if (meta.masuk === 'wa') {
+      // Permainan khusus undangan: butuh kode rahasia dari tautan WhatsApp guru.
+      const tok = pin === QS.get('pin') ? INV : '';
+      if (!tok) return err('Permainan ini khusus undangan. Buka tautan undangan dari gurumu (misalnya di WhatsApp), lalu isi nama dan kelas.');
+      try { await D.set(R(`kc/${pin}/tick/${S.uid}`), tok); } catch { return err('Tautan undangan tidak berlaku. Minta tautan baru dari gurumu.'); }
+    }
     const key = nameKey(name, kelas);
     try {
       await D.update(R(`kc/${pin}`), { [`players/${S.uid}`]: { name, kelas, key, online: true, at: D.serverTimestamp() }, [`names/${key}`]: S.uid });
@@ -404,6 +433,13 @@ setInterval(() => {
       if (mine) return enter(cur);
     } catch {}
     save('cur', null);
+  }
+  if (qp && INV) {
+    const m = (await timeout2(fb.D.get(R(`kc/${qp}/meta`))).catch(() => null))?.val();
+    if (m) { S.invMeta = m; return show('invite'); }
+    show('join');
+    $('#jerr').textContent = 'Tautan undangan tidak berlaku atau permainan sudah dihapus. Minta tautan baru dari gurumu.';
+    return;
   }
   show('join');
 })();

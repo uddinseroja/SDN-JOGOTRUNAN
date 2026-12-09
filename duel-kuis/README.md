@@ -14,8 +14,8 @@ Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Databa
 - Pemain yang mencoba masuk setelah duel dimulai mendapat pesan **"Duel sudah berjalan"**.
 
 **Game kedua: 🃏 Kartu Cerita 5W1H — Misteri Cerita** (latihan membaca pemahaman). Guru login Google di
-`/guru`, membuat permainan, dan membagikan PIN 6 angka. Siswa membuka `/cerita`, membaca cerita sampai waktu
-habis, lalu menjawab 5 kartu: Siapa, Apa, Di mana, Mengapa, Bagaimana. Ada bank cerita, impor/ekspor CSV,
+`/guru`, membuat permainan, lalu mengundang siswa lewat **tautan WhatsApp** atau **kode PIN** 6 angka. Siswa
+membaca cerita sampai waktu habis, lalu menjawab 5 kartu: Siapa, Apa, Di mana, Mengapa, Bagaimana. Ada bank cerita, impor/ekspor CSV,
 unduh Excel, dan cetak laporan. Panduan lengkap (struktur database, instalasi, panduan guru dan siswa):
 **[KARTU-CERITA.md](KARTU-CERITA.md)**.
 
@@ -44,7 +44,7 @@ unduh Excel, dan cetak laporan. Panduan lengkap (struktur database, instalasi, p
 | `/` | Halaman landing: perkenalan Go Pintar, fitur, cara main, 3 mode, info untuk guru, FAQ, dan tombol **Main** |
 | `/main` | Game. Tautan `/main?room=KODE` langsung membuka room tersebut |
 | `/?room=KODE` | Diteruskan otomatis ke `/main?room=KODE` (tautan lama tetap jalan) |
-| `/cerita` | Kartu Cerita 5W1H untuk siswa. `/cerita?pin=123456` mengisi PIN otomatis |
+| `/cerita` | Kartu Cerita 5W1H untuk siswa: ketik kode PIN, atau buka tautan undangan WhatsApp dari guru |
 | `/guru` | Panel guru Kartu Cerita (login Google) |
 
 Form **Gabung dengan Kode** di landing langsung membuka `/main?room=KODE`. Aplikasi yang dipasang di layar utama

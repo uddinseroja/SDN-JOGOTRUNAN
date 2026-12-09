@@ -68,10 +68,19 @@ async function guru(id = 'guru1') {
 }
 async function siswa(name, kelas, pin) {
   const s = await ctxPage(name, { width: 390, height: 844 });
-  await s.page.goto(`${BASE}/cerita?emu=1${pin ? '&pin=' + pin : ''}`);
+  await s.page.goto(`${BASE}/cerita?emu=1`);
   await s.page.waitForSelector('#joinForm');
   s.uid = await s.page.evaluate(() => window.__kc.uid);
-  if (pin) await join(s, name, kelas);
+  if (pin) await join(s, name, kelas, pin);
+  return s;
+}
+// Siswa membuka tautan undangan WhatsApp dari guru.
+async function siswaUndangan(name, kelas, link) {
+  const s = await ctxPage(name, { width: 390, height: 844 });
+  await s.page.goto(link);
+  await s.page.waitForSelector('.invcard');
+  s.uid = await s.page.evaluate(() => window.__kc.uid);
+  if (kelas) await join(s, name, kelas);
   return s;
 }
 async function join(s, name, kelas, pin) {
@@ -82,9 +91,10 @@ async function join(s, name, kelas, pin) {
 }
 const joined = (s) => s.page.waitForSelector('.wait-deck', { timeout: 15000 });
 // Membuat permainan dari form guru. picks: daftar kode cerita (mode pilih) atau null (acak).
-async function createGame(g, { title = 'Uji Kelas 5', n = 1, read = '30', ans = '60', picks = null } = {}) {
+async function createGame(g, { title = 'Uji Kelas 5', n = 1, read = '30', ans = '60', picks = null, masuk = 'pin' } = {}) {
   const p = g.page;
   await p.fill('#gForm [name=title]', title);
+  await p.check(`#gForm [name=masuk][value=${masuk}]`);
   await p.selectOption('#gForm [name=kelas]', '');
   await p.selectOption('#gForm [name=kat]', '');
   await p.selectOption('#gForm [name=tkt]', '');
@@ -98,6 +108,11 @@ async function createGame(g, { title = 'Uji Kelas 5', n = 1, read = '30', ans = 
     await p.selectOption('#gForm [name=n]', String(n));
   }
   await p.click('#gForm button[type=submit]');
+  if (masuk === 'wa') {
+    await p.waitForSelector('#invLink');
+    const link = await p.inputValue('#invLink');
+    return { pin: new URL(link).searchParams.get('pin'), link };
+  }
   await p.waitForSelector('.bigpin');
   return (await p.textContent('.bigpin')).replace(/\D/g, '');
 }
@@ -160,10 +175,13 @@ try {
 
   const kb = CONTOH[0];
   let A, B, C;
-  await scenario('Permainan lengkap: PIN, 3 siswa, nama ganda ditolak, baca → kartu, kunci tidak bocor, skor, podium, arsip', async () => {
+  await scenario('Mode kode PIN — permainan lengkap: 3 siswa mengetik PIN, nama ganda ditolak, baca → kartu, kunci tidak bocor, skor, podium, arsip', async () => {
     await G.page.click('[data-act=tab][data-t=game]');
     const pin = await createGame(G, { picks: ['C001'] });
     assert.match(pin, /^\d{6}$/);
+    const wa1 = decodeURIComponent((await G.page.getAttribute('#waBtn', 'href')).replace('https://wa.me/?text=', ''));
+    assert.match(wa1, new RegExp(`Masukkan kode: \\*${pin}\\*`), 'pesan WhatsApp berisi kode');
+    assert.ok(!wa1.includes('&u='), 'mode kode tanpa tautan undangan');
     await shot(G, 'guru-lobby');
     A = await siswa('Budi', '5a', pin);
     B = await siswa('Sari', '5A', pin);
@@ -262,17 +280,34 @@ try {
     await G.page.click('#ov [data-act=closeOv]');
   });
 
-  await scenario('Masuk setelah mulai ditolak; muat ulang HP → tersambung lagi; guru muat ulang → lanjut; guru mengakhiri lebih awal', async () => {
+  await scenario('Mode undangan WhatsApp: hanya pemegang tautan bisa masuk; masuk setelah mulai ditolak; muat ulang HP → tersambung lagi; guru muat ulang → lanjut; guru mengakhiri lebih awal', async () => {
     await G.page.click('[data-act=newGame]');
     await G.page.waitForSelector('#gForm');
-    const pin = await createGame(G, { title: 'Uji 2', n: 2, read: '30', ans: '60' });
-    const E = await siswa('Eka', '4B', pin);
+    const { pin, link } = await createGame(G, { title: 'Uji 2', n: 2, read: '30', ans: '60', masuk: 'wa' });
+    await shot(G, 'guru-undangan');
+    const wa2 = decodeURIComponent((await G.page.getAttribute('#waBtn', 'href')).replace('https://wa.me/?text=', ''));
+    assert.ok(wa2.includes(link), 'pesan WhatsApp berisi tautan undangan');
+    assert.match(link, /\/cerita\?pin=\d{6}&u=[A-Za-z0-9]{16}/);
+    // Hanya tahu PIN → ditolak; tautan dengan kode palsu → ditolak
+    const O = await siswa('Oki', '4B', pin);
+    all.push(O);
+    await O.page.waitForFunction(() => /khusus undangan/.test(document.querySelector('#jerr')?.textContent || ''));
+    const fake = await siswaUndangan('Oki', '4B', link.replace(/u=[A-Za-z0-9]+/, 'u=PalsuPalsuPalsu123'));
+    all.push(fake);
+    await fake.page.waitForFunction(() => /tidak berlaku/.test(document.querySelector('#jerr')?.textContent || ''));
+    // Pemegang tautan: PIN terisi otomatis, cukup nama dan kelas
+    const E = await siswaUndangan('Eka', null, link);
     all.push(E);
+    assert.equal(await E.page.getAttribute('#pin', 'type'), 'hidden');
+    assert.match(await E.page.textContent('.invcard'), /Uji 2/);
+    await shot(E, 'siswa-undangan');
+    await noOverflow(E, 'undangan siswa');
+    await join(E, 'Eka', '4B');
     await joined(E);
     await G.page.waitForFunction(() => document.querySelectorAll('#plist .chip').length === 1);
     await G.page.click('[data-act=start]');
     await E.page.waitForSelector('.story-card h2');
-    const F = await siswa('Fajar', '4B', pin);
+    const F = await siswaUndangan('Fajar', '4B', link);
     all.push(F);
     await F.page.waitForFunction(() => /sudah dimulai/.test(document.querySelector('#jerr')?.textContent || ''));
     // HP siswa dimuat ulang → kembali ke cerita tanpa mengisi form

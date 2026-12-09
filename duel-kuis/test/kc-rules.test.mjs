@@ -118,6 +118,30 @@ await t('mengeluarkan siswa dan menghapus permainan', async () => {
   await ok(remove(A.r('kc/654321')), 'permainan basi (> 6 jam) boleh dibersihkan siapa saja');
 });
 
+await t('mode undangan WhatsApp: hanya pemegang tautan (kode rahasia) yang bisa masuk', async () => {
+  const P2 = '222333';
+  const TOK = 'AbCdEfGhJk23456789xy';
+  const W = await user(); const X = await user(); const Y = await user();
+  await no(set(G.r(`kc/${P2}/meta`), { ...meta(), masuk: 'undangan' }), 'nilai masuk tidak dikenal');
+  await ok(set(G.r(`kc/${P2}/meta`), { ...meta(), masuk: 'wa', by: 'Bu Rina' }), 'guru membuat permainan undangan');
+  await no(set(A.r(`kc/${P2}/inv/${TOK}`), true), 'siswa membuat kode undangan');
+  await no(set(G.r(`kc/${P2}/inv/pendek`), true), 'kode undangan terlalu pendek');
+  await ok(set(G.r(`kc/${P2}/inv/${TOK}`), true), 'host membuat kode undangan');
+  await no(get(W.r(`kc/${P2}/inv`)), 'siswa membaca kode undangan');
+  await ok(get(G.r(`kc/${P2}/inv`)), 'host membaca kode undangan');
+  const join2 = (u, name) => update(u.r(`kc/${P2}`), { [`players/${u.uid}`]: { name, kelas: '5A', key: key(name, '5A'), online: true, at: serverTimestamp() }, [`names/${key(name, '5A')}`]: u.uid });
+  await no(join2(W, 'Wati'), 'masuk hanya dengan PIN (tanpa tautan)');
+  await no(set(X.r(`kc/${P2}/tick/${X.uid}`), 'SalahSalahSalah123'), 'kode undangan palsu');
+  await no(set(X.r(`kc/${P2}/tick/${W.uid}`), TOK), 'menulis tiket atas nama siswa lain');
+  await ok(set(W.r(`kc/${P2}/tick/${W.uid}`), TOK), 'tiket dengan kode undangan yang benar');
+  await ok(set(W.r(`kc/${P2}/tick/${W.uid}`), TOK), 'menulis ulang tiket yang sama (coba lagi)');
+  await no(get(X.r(`kc/${P2}/tick`)), 'siswa membaca tiket orang lain');
+  await ok(join2(W, 'Wati'), 'pemegang tautan masuk');
+  await ok(update(Y.r(`kc/${P2}`), { [`tick/${Y.uid}`]: TOK, [`players/${Y.uid}`]: { name: 'Yuni', kelas: '5A', key: key('Yuni', '5A'), online: true, at: serverTimestamp() }, [`names/${key('Yuni', '5A')}`]: Y.uid }), 'tiket + masuk sekaligus');
+  await ok(set(W.r(`kc/${P2}/players/${W.uid}/online`), false), 'status online tetap bisa diubah');
+  await ok(remove(G.r(`kc/${P2}`)), 'host menghapus permainan undangan');
+});
+
 console.log('Rules Kartu Cerita — Cloud Firestore');
 const story = (owner, o = {}) => ({ ...CONTOH[0], owner, updatedAt: Date.now(), ...o });
 
