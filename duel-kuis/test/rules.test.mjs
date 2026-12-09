@@ -36,7 +36,7 @@ const no = async (p, msg) => {
   throw new Error(`SEHARUSNYA DITOLAK: ${msg}`);
 };
 
-const prof = (name = 'Budi') => ({ name, school: 'SDN Jogotrunan', prov: 'Jawa Timur', online: true });
+const prof = (name = 'Budi') => ({ name, school: 'SDN 1 Sukamaju', prov: 'Jawa Timur', online: true });
 let passed = 0;
 async function t(name, fn) {
   await fn();
@@ -48,7 +48,7 @@ await admin('DELETE', '');
 const A = await user(), B = await user(), C = await user(), D = await user();
 const K = 'TES01';
 
-console.log('Rules Duel Kuis');
+console.log('Rules Go Pintar');
 
 await t('presence: hanya pemilik', async () => {
   await ok(set(A.r('presence/' + A.uid), true), 'A tulis presence sendiri');
@@ -156,7 +156,7 @@ await t('pindah host: hanya bila host offline / macet, oleh pemain online', asyn
 });
 
 await t('leaderboard: baca publik, poin harus sama dengan board room yang selesai', async () => {
-  const lb = (o = {}) => ({ name: 'Budi', school: 'SDN Jogotrunan', prov: 'Jawa Timur', points: 120, games: 1, wins: 1, room: K, t: serverTimestamp(), ...o });
+  const lb = (o = {}) => ({ name: 'Budi', school: 'SDN 1 Sukamaju', prov: 'Jawa Timur', points: 120, games: 1, wins: 1, room: K, t: serverTimestamp(), ...o });
   await no(set(B.r('leaderboard/' + B.uid), lb()), 'room belum finished');
   await ok(update(C.r(`rooms/${K}/meta`), { status: 'finished', endedAt: serverTimestamp() }), 'host selesai');
   await no(set(B.r('leaderboard/' + B.uid), lb({ points: 500 })), 'poin palsu');

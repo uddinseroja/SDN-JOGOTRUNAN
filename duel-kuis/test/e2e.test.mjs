@@ -40,7 +40,7 @@ async function until(fn, ms = 20000, what = 'kondisi') {
 const browser = await chromium.launch();
 const server = await serve(PORT);
 
-async function player(name, school = 'SDN Jogotrunan', prov = 'Jawa Timur') {
+async function player(name, school = 'SDN 1 Sukamaju', prov = 'Jawa Timur') {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.addInitScript((cfg) => { window.FIREBASE_CONFIG = cfg; }, CFG);
   await ctx.route('https://www.gstatic.com/firebasejs/**', (r) => r.fulfill({ path: join(FB_DIR, basename(new URL(r.request().url()).pathname)), contentType: 'text/javascript' }));
@@ -94,7 +94,7 @@ try {
   // ------------------------------------------------------------------
   let room1, A, B, C, finishedAt;
   await scenario('Room kelas 3 pemain: host Mulai manual, skor, bonus tercepat, peringkat sementara, hasil akhir', async () => {
-    A = await player('Ani', 'SDN Jogotrunan', 'Jawa Timur');
+    A = await player('Ani', 'SDN 1 Sukamaju', 'Jawa Timur');
     B = await player('Budi', 'SDN 2 Lumajang', 'Jawa Timur');
     C = await player('Cici', 'SDN Menteng 01', 'Jakarta');
     await A.page.click('[data-act=create]');

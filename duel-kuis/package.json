@@ -1,9 +1,9 @@
 {
-  "name": "duel-kuis-sd",
+  "name": "go-pintar",
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Duel kuis multipemain (2–10 pemain) untuk siswa SD, berjalan di paket gratis Firebase Spark.",
+  "description": "Go Pintar — duel kuis multipemain (2–10 pemain) untuk siswa SD, berjalan di paket gratis Firebase Spark.",
   "scripts": {
     "build": "node build.mjs",
     "emulators": "firebase emulators:start --only database,auth --project demo-duel",

@@ -1,6 +1,6 @@
-# ⚔️ Duel Kuis SD — Mode Multipemain
+# ⚔️ Go Pintar — Duel Kuis SD Multipemain
 
-Duel kuis cepat untuk siswa SD. **2–10 pemain per room**, 5 soal, 15 detik per soal.
+**Go Pintar** adalah duel kuis cepat untuk siswa SD. **2–10 pemain per room**, 5 soal, 15 detik per soal.
 Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Database + Hosting + login anonim).
 
 **Versi langsung:** <https://duel-kuis-jogotrunan.web.app> (proyek Firebase `duel-kuis-jogotrunan`, database di `asia-southeast1`).

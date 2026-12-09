@@ -1,4 +1,4 @@
-// Duel Kuis SD — mode multipemain (2–10 pemain per room) untuk paket gratis Firebase Spark.
+// Go Pintar — duel kuis SD multipemain (2–10 pemain per room) untuk paket gratis Firebase Spark.
 // Semua logika permainan dihitung oleh HOST; pemain biasa hanya menulis jawabannya sendiri.
 import { BANK, BANK_V, KAT } from './soal.js';
 
@@ -117,17 +117,17 @@ const V = {
   profile: {
     html: () => {
       const p = S.prof || {};
-      return `<div class="hd"><div class="logo">⚔️ Duel Kuis <small>SD</small></div></div>
+      return `<div class="hd"><div class="logo">⚔️ Go Pintar</div></div>
 <div class="card"><h2>👋 Kenalan dulu, yuk!</h2><p class="mut">Nama, sekolah, dan provinsimu akan tampil di room dan papan peringkat.</p>
 <label>Nama panggilan<input id="pName" maxlength="20" autocomplete="nickname" value="${esc(p.name)}" placeholder="Contoh: Budi"></label>
-<label>Sekolah<input id="pSchool" maxlength="40" value="${esc(p.school)}" placeholder="Contoh: SDN Jogotrunan"></label>
+<label>Sekolah<input id="pSchool" maxlength="40" value="${esc(p.school)}" placeholder="Contoh: SDN 1 Sukamaju"></label>
 <label>Provinsi<select id="pProv"><option value="">— Pilih provinsi —</option>${PROV.map((x) => `<option${x === p.prov ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
 <button class="btn pri" data-act="saveProf">Simpan &amp; Lanjut ➜</button></div>`;
     },
   },
 
   lobby: {
-    html: () => `<div class="hd"><div class="logo">⚔️ Duel Kuis <small>SD</small></div><div class="online" id="cnt">🟢 …/${LIMIT} pemain online</div></div>
+    html: () => `<div class="hd"><div class="logo">⚔️ Go Pintar</div><div class="online" id="cnt">🟢 …/${LIMIT} pemain online</div></div>
 <div class="card meCard"><div class="av">🧒</div><div class="grow"><b>${esc(S.prof.name)}</b><small>🏫 ${esc(S.prof.school)} · 📍 ${esc(S.prof.prov)}</small></div><button class="btn sm ghost" data-act="editProf">✏️ Ubah</button></div>
 <button class="btn big pri" data-act="quick">⚔️ Cari Lawan Acak<small>Gabung room publik · mulai otomatis</small></button>
 <div class="card"><h3>🏫 Buat Room (Guru/Kelas)</h3><div class="row"><span>Batas pemain</span><div class="stepper"><button data-act="maxDn" aria-label="Kurangi">−</button><b id="maxv">${S.maxSel}</b><button data-act="maxUp" aria-label="Tambah">+</button></div></div>
