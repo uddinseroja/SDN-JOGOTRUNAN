@@ -1,0 +1,198 @@
+# ⚔️ Duel Kuis SD — Mode Multipemain
+
+Duel kuis cepat untuk siswa SD. **2–10 pemain per room**, 5 soal, 15 detik per soal.
+Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Database + Hosting + login anonim).
+
+- **⚔️ Cari Lawan Acak**: pemain digabung ke room publik yang masih menunggu. Duel mulai otomatis saat room
+  penuh, atau 20 detik setelah ada minimal 2 pemain.
+- **🏫 Buat Room (Guru/Kelas)**: host memilih batas pemain (2–10, bawaan 6), membagikan kode room, lalu
+  menekan **▶ Mulai** sendiri.
+- **🔑 Gabung dengan Kode**: masukkan kode 5 huruf dari guru/teman. Tautan `…/?room=KODE` juga bisa dipakai.
+- Pemain yang mencoba masuk setelah duel dimulai mendapat pesan **"Duel sudah berjalan"**.
+
+## Isi folder
+
+| File | Fungsi |
+|---|---|
+| `public/index.html` | Aplikasi siap pakai: **satu file terminifikasi ±46 KB** (gzip ±17 KB) |
+| `public/manifest.webmanifest`, `public/icon.svg` | Ikon & pemasangan ke layar utama HP (±1 KB) |
+| `src/app.js`, `src/style.css`, `src/index.html` | Kode sumber yang mudah dibaca |
+| `src/soal.js` | Bank soal (di dalam aplikasi, tidak diunduh dari database) |
+| `database.rules.json` | Aturan keamanan Realtime Database |
+| `firebase.json` | Konfigurasi Hosting (header cache) dan emulator |
+| `build.mjs` | Menggabungkan `src/` menjadi `public/index.html` |
+| `test/` | Uji rules dan uji end-to-end multipemain dengan Firebase Emulator |
+
+## Pemasangan
+
+1. Buka [console.firebase.google.com](https://console.firebase.google.com) → **Add project** (paket Spark/gratis).
+2. **Build → Authentication → Get started → Sign-in method → Anonymous → Enable.**
+3. **Build → Realtime Database → Create database** → lokasi **Singapore (asia-southeast1)** → mode terkunci (*locked*).
+4. **Project settings → General → Your apps → Web (`</>`)** → daftarkan aplikasi → salin nilai `firebaseConfig`.
+5. Buka `public/index.html`, cari blok `FIREBASE_CONFIG` di bagian atas (sengaja tidak diminifikasi), lalu isi
+   `apiKey`, `authDomain`, `databaseURL`, `projectId`, dan `appId`. Isi juga blok yang sama di `src/index.html`
+   jika nanti ingin build ulang.
+6. Unggah rules dan aplikasinya (butuh [Node.js](https://nodejs.org) 20+):
+
+   ```bash
+   cd duel-kuis
+   npm install
+   npx firebase login
+   npx firebase use --add          # pilih proyek Anda
+   npx firebase deploy --only hosting,database
+   ```
+
+   Aplikasi tersedia di `https://NAMA-PROYEK.web.app`.
+   (Rules juga bisa ditempel manual di **Realtime Database → Rules**.)
+
+## Cara main
+
+- **Siswa**: isi nama, sekolah, dan provinsi sekali saja → pilih *Cari Lawan Acak* atau *Gabung dengan Kode*.
+- **Guru**: *Buat Room* → atur batas pemain → bagikan kode (tombol **📋 Salin Kode**) → tekan **▶ Mulai**
+  setelah murid masuk.
+
+**Penilaian**
+
+- Jawaban benar: **50 + 50 × (sisa waktu ÷ 15 detik)** → 50–100 poin.
+- **Bonus +20** untuk penjawab benar **tercepat** di setiap soal.
+- Soal ditutup jika semua pemain *online* sudah menjawab, atau waktu 15 detik habis
+  (ditambah toleransi jaringan 1,2 detik).
+- Setelah tiap soal tampil kunci jawaban dan **peringkat sementara** (5 besar + posisi saya).
+- Hasil akhir: **podium juara 1–3**, peringkat lengkap, dan **rekap 5 soal + kunci jawaban**.
+- Skor dijumlahkan ke **Papan Peringkat** (20 besar).
+
+**Ketahanan**
+
+- Jika host terputus (`online: false`), pemain *online* dengan uid terkecil (urutan alfabet) otomatis menjadi
+  host baru dan melanjutkan duel dari state terakhir. Hal yang sama terjadi bila host masih tersambung tetapi
+  macet (misalnya HP membekukan aplikasinya) sehingga soal tidak berlanjut ±10 detik setelah jadwalnya.
+- Pemain yang terputus tetap ada di papan skor dengan tanda **offline**; duel tetap berjalan.
+- Di ruang tunggu, pemain yang terputus lebih dari 8 detik dikeluarkan agar slotnya bisa dipakai pemain lain.
+- Banyak siswa boleh memasukkan kode bersamaan: slot dibagi secara aman (diuji 11 siswa sekaligus ke room
+  berkapasitas 10 → tepat 10 masuk, sisanya mendapat pesan "Room sudah penuh").
+- Jika halaman dimuat ulang di tengah duel, pemain otomatis tersambung kembali ke room yang sama.
+
+## Batas Gratis
+
+Paket **Spark** (gratis) memberi batas berikut:
+
+| Layanan | Batas Spark |
+|---|---|
+| Realtime Database — koneksi bersamaan | **100** |
+| Realtime Database — penyimpanan | **1 GB** |
+| Realtime Database — unduhan | **10 GB / bulan** |
+| Hosting — transfer data | **360 MB / hari** |
+
+### Kapasitas: sekitar 90 siswa online bersamaan
+
+Aplikasi sengaja membatasi diri pada **90 koneksi** (sisa 10 sebagai cadangan), misalnya
+**9 room × 10 pemain**, atau 15 room × 6 pemain. Di lobi tampil indikator **"🟢 xx/90 pemain online"**.
+Jika sudah ada 90 pemain, siswa berikutnya melihat **"Server sedang penuh, coba lagi sebentar"** dan aplikasinya
+langsung memutus koneksi agar tidak memakan slot.
+
+Cara aplikasi menjaga agar tetap di bawah batas:
+
+| Batas | Cara menghemat |
+|---|---|
+| **Koneksi** | `presence/{uid}` dihapus otomatis saat putus (`onDisconnect`). Aplikasi di latar belakang > 60 detik memanggil `goOffline()` (dan `goOnline()` saat dibuka lagi). Diam di lobi > 3 menit → diputus otomatis. |
+| **Unduhan** | Data room dipecah (`meta`, `state`, `players`, `board`, `result`). Jawaban (`answers`) **hanya didengar host**; pemain lain cukup membaca penghitung `state/answered`. Host menulis `board` + `result` sekaligus satu kali per soal. Bank soal ada di dalam aplikasi. Papan peringkat dibaca sekali dengan `get()` (20 besar). Tidak pernah mendengarkan root, `rooms`, atau `leaderboard` secara keseluruhan. |
+| **Penyimpanan** | Room dihapus host 60 detik setelah selesai. Saat aplikasi dibuka, room milik sendiri yang tertinggal dihapus. Room berumur > 1 jam diabaikan dan boleh dihapus siapa saja. Entri `lobby/waiting` berumur > 60 detik dibersihkan. |
+| **Hosting** | Satu file `index.html` ±46 KB (±17 KB setelah gzip), tanpa gambar besar (emoji/SVG). Header `Cache-Control: max-age=3600` di `firebase.json`. SDK Firebase dimuat dari CDN `gstatic.com`, jadi tidak memakan kuota Hosting. |
+
+**Gambaran pemakaian** (diukur dengan Firebase Emulator; Firebase juga menghitung overhead SSL/protokol, jadi
+angka sebenarnya sedikit lebih besar):
+
+| Room | Unduhan per pemain (lobi + gabung + 5 soal) | Unduhan host |
+|---|---|---|
+| 3 pemain | ±7 KB | ±10 KB |
+| 10 pemain | ±15 KB | ±20 KB |
+
+Artinya kuota unduhan 10 GB/bulan cukup untuk ratusan ribu "pemain-duel" per bulan. Pada Hosting, 360 MB/hari
+cukup untuk ±15.000–20.000 kali membuka aplikasi per hari (setelah itu browser memakai cache).
+
+### Memantau pemakaian
+
+- **Firebase Console → Realtime Database → tab Usage**: grafik **Connections** (koneksi bersamaan — usahakan
+  tetap di bawah 100), **Storage**, dan **Downloads** (bulan berjalan).
+- **Firebase Console → Hosting → tab Usage**: transfer data harian (batas 360 MB/hari).
+- **Firebase Console → ⚙️ → Usage and billing**: ringkasan semua kuota paket Spark.
+- Bila ingin melihat isi database, buka **Realtime Database → Data**. Room lama yang tertinggal (misalnya semua
+  pemain menutup aplikasi di tengah duel dan tidak pernah membukanya lagi) aman dihapus manual dari sana.
+
+### Butuh lebih banyak? Upgrade ke Blaze
+
+Jika sekolah membutuhkan lebih dari ±90 siswa bermain bersamaan (misalnya lomba antarsekolah), upgrade proyek ke
+paket **Blaze** (bayar sesuai pemakaian) di **⚙️ → Usage and billing → Modify plan**.
+
+- Kuota gratis Spark tetap berlaku di Blaze; biaya hanya untuk pemakaian **di atas** kuota tersebut.
+- Batas koneksi Realtime Database naik menjadi ±200.000 per database. Biaya saat tulisan ini dibuat sekitar
+  US$5/GB/bulan untuk penyimpanan dan US$1/GB untuk unduhan. Cek angka terbaru di
+  [firebase.google.com/pricing](https://firebase.google.com/pricing).
+- **Pasang batas anggaran** (*budget alert*) di Google Cloud Billing agar tagihan tidak melonjak tanpa diketahui.
+- Setelah upgrade, naikkan konstanta `LIMIT` (bawaan 90) di `src/app.js`, lalu jalankan `npm run build` dan
+  deploy ulang.
+
+## Struktur data
+
+```
+presence/{uid} = true                                  ← onDisconnect().remove()
+lobby/waiting/{kode} : { h, t, m }                     ← daftar room publik yang menunggu
+rooms/{kode}/meta    : host, status, maxPlayers, isPublic, createdAt, count, v, autoAt, endedAt
+rooms/{kode}/state   : q, qStart, revealUntil, qids, orders, answered
+rooms/{kode}/players/{uid} : name, school, prov, online      (ditulis sekali saat join)
+rooms/{kode}/answers/q{n}/{uid} : c, t                 ← HANYA didengar (dan boleh dibaca) host
+rooms/{kode}/board   : { uid: skor }                   ← ditulis host 1× per soal
+rooms/{kode}/result/q{n} : { uid: { ok, pts, c, f } }  ← ditulis host saat reveal
+leaderboard/{uid}    : name, school, prov, points, games, wins, room, t
+```
+
+Tambahan dari rancangan awal: `meta/count` (jumlah pemain, untuk mencegah room kelebihan pemain saat banyak yang
+bergabung bersamaan), `meta/v` (versi bank soal), `meta/autoAt` (waktu mulai otomatis room publik),
+`meta/endedAt`, serta `c` (pilihan) dan `f` (tercepat) di `result`. `t` pada jawaban berisi milidetik sejak soal
+dimulai, diukur dengan jam yang disinkronkan ke server.
+
+## Aturan keamanan (`database.rules.json`)
+
+- `presence/$uid`: hanya pemiliknya.
+- `rooms/$kode/players/$uid`: hanya pemiliknya dan hanya jika belum ada (`!data.exists()`), saat room masih
+  *waiting*, dan bersamaan dengan `meta/count + 1` (tidak bisa melebihi `maxPlayers`). Pengecualian yang
+  diperlukan: field `online` boleh diubah pemiliknya (tanda offline); di ruang tunggu pemain boleh keluar dan host
+  boleh mengeluarkan pemain yang terputus (dengan `count − 1`).
+- `rooms/$kode/answers/q{n}/$uid`: hanya pemiliknya, hanya sekali (`!data.exists()`), hanya untuk soal yang sedang
+  aktif, sebelum reveal, maksimal 17 detik setelah soal dimulai. `t` tidak boleh mengaku lebih cepat > 4 detik
+  dari jam server. Node `answers` hanya boleh dibaca host.
+- `rooms/$kode/state`, `board`, `result`: hanya host
+  (`auth.uid === root.child('rooms/'+$kode+'/meta/host').val()`).
+- `meta/host` boleh diambil alih pemain *online* hanya jika host lama offline atau macet.
+- Validasi: nama 1–20 karakter, `maxPlayers` 2–10, field asing ditolak.
+- `leaderboard/$uid`: baca publik, tulis hanya oleh pemiliknya, `.indexOn: ["points"]`. Tambahan poin harus sama
+  persis dengan skor di `board` room yang sudah selesai, dan satu room hanya bisa dicatat sekali.
+- Room boleh dihapus host kapan saja; orang lain hanya jika room > 1 jam, sudah selesai > 60 detik, atau
+  ditinggalkan (host offline dan tidak ada kemajuan ≥ 60 detik).
+
+## Mengubah soal
+
+Edit `src/soal.js`. Format: `['kategori', 'pertanyaan', ['A', 'B', 'C', 'D'], indeksJawabanBenar]`.
+Karena room menyimpan nomor urut soal, **tambahkan soal di akhir daftar saja** dan naikkan `BANK_V`.
+Setelah itu jalankan `npm run build` dan deploy ulang.
+
+## Pengembangan & pengujian
+
+```bash
+npm install
+npm run build                 # src/ → public/index.html (gagal jika > 80 KB)
+
+# Uji lokal dengan Firebase Emulator (tanpa menyentuh proyek asli)
+npm run emulators             # terminal 1
+npm run serve                 # terminal 2 → buka http://127.0.0.1:5055/?emu=1 di beberapa jendela
+
+npm run test:rules            # uji database.rules.json
+npm i -D playwright && npx playwright install chromium
+npm run test:e2e              # 12 skenario multipemain dengan beberapa browser sekaligus
+```
+
+Skenario E2E yang diuji: room kelas 3 pemain (skor, bonus tercepat, peringkat sementara, hasil akhir, papan
+peringkat), penolakan "Duel sudah berjalan", host terputus di tengah duel, Cari Lawan Acak dengan mulai otomatis
+20 detik, penggabungan dua room publik yang dibuat bersamaan, room penuh langsung mulai, pembersihan
+`lobby/waiting` basi, "Server sedang penuh", diam di lobi 3 menit, latar belakang 60 detik, penghapusan room
+60 detik setelah selesai, dan pembersihan room yang tertinggal saat aplikasi dibuka.

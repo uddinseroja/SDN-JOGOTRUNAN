@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Duel Kuis SD — Multipemain</title>
+<meta name="description" content="Duel kuis seru untuk siswa SD: 2–10 pemain per room, 5 soal, 15 detik per soal.">
+<meta name="theme-color" content="#2B0C93">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<!--CONFIG-->
+<script>
+/* ===== KONFIGURASI FIREBASE — ganti dengan milik proyek Anda =====
+   Firebase Console → Project settings → General → Your apps → Web app → SDK setup and configuration → Config */
+window.FIREBASE_CONFIG = window.FIREBASE_CONFIG || {
+  apiKey: "ISI_API_KEY",
+  authDomain: "NAMA-PROYEK.firebaseapp.com",
+  databaseURL: "https://NAMA-PROYEK-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "NAMA-PROYEK",
+  appId: "ISI_APP_ID"
+};
+</script>
+<!--/CONFIG-->
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="net">⚠️ Koneksi terputus — menyambung ulang…</div>
+<main id="app"></main>
+<div id="ov" role="dialog" aria-modal="true"></div>
+<div id="busy" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Aktifkan JavaScript untuk bermain Duel Kuis.</noscript>
+<script type="module">/*__JS__*/</script>
+</body>
+</html>
