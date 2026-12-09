@@ -3,7 +3,8 @@
 **Go Pintar** adalah duel kuis cepat untuk siswa SD. **2–10 pemain per room**, 5 soal, 15 detik per soal.
 Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Database + Hosting + login anonim).
 
-**Versi langsung:** <https://duel-kuis-jogotrunan.web.app> (proyek Firebase `duel-kuis-jogotrunan`, database di `asia-southeast1`).
+**Versi langsung:** <https://go-pintar.web.app> (proyek Firebase "Go Pintar", ID `duel-kuis-jogotrunan`, database di
+`asia-southeast1`). Alamat lama `duel-kuis-jogotrunan.web.app` dialihkan otomatis (301) ke alamat baru.
 
 - **⚔️ Cari Lawan Acak**: pemain digabung ke room publik yang masih menunggu. Duel mulai otomatis saat room
   penuh, atau 20 detik setelah ada minimal 2 pemain.
@@ -45,6 +46,10 @@ Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Databa
    ```
 
    Aplikasi tersedia di `https://NAMA-PROYEK.web.app`.
+
+   `firebase.json` di repo ini sudah diatur untuk proyek Go Pintar: situs `go-pintar` menyajikan aplikasi dan
+   situs `duel-kuis-jogotrunan` hanya mengalihkan ke situs itu. Untuk proyek Anda sendiri, hapus blok situs
+   kedua dan ganti `"site": "go-pintar"` dengan ID situs Hosting Anda (biasanya sama dengan ID proyek).
    (Rules juga bisa ditempel manual di **Realtime Database → Rules**.)
 
 ## Cara main
