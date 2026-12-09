@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Go Pintar — Duel Kuis Seru untuk Siswa SD</title>
-<meta name="description" content="Go Pintar: duel kuis gratis untuk siswa SD. Main 2–10 orang sekaligus, 5 soal, 15 detik per soal. Tanpa daftar akun, ringan di HP.">
-<meta property="og:title" content="Go Pintar — Duel Kuis Seru untuk Siswa SD">
-<meta property="og:description" content="Main kuis bareng teman sekelas: 2–10 pemain, 5 soal, 15 detik per soal. Gratis dan tanpa daftar akun.">
+<title>Go Pintar — Duel Kuis &amp; Kartu Cerita untuk Siswa SD</title>
+<meta name="description" content="Go Pintar: dua game belajar gratis untuk siswa SD. Duel Kuis 2–10 pemain dan Kartu Cerita 5W1H untuk latihan membaca pemahaman bersama guru. Ringan di HP.">
+<meta property="og:title" content="Go Pintar — Duel Kuis &amp; Kartu Cerita untuk Siswa SD">
+<meta property="og:description" content="Duel kuis bareng teman sekelas dan Kartu Cerita 5W1H: baca cerita, lalu pecahkan kartu Siapa, Apa, Di mana, Mengapa, Bagaimana. Gratis.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#2B0C93">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -148,9 +148,33 @@ h2{font-size:clamp(1.85rem,3.6vw,2.6rem);line-height:1.15;font-weight:900;margin
 .mode.hl li::before{color:var(--y)}
 .mode.hl .tag{background:var(--y);color:#3b2600}
 .join{display:flex;gap:8px}
-.join input{flex:1;width:0;min-width:0;border:2px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-weight:900;letter-spacing:4px;text-transform:uppercase;text-align:center;background:#faf9ff;color:var(--ink);outline:none}
-.join input::placeholder{letter-spacing:1px;font-weight:700;text-transform:none;color:#a5a3c2}
-.join input:focus{border-color:var(--p2)}
+.join input,.kjoin input{flex:1;width:0;min-width:0;border:2px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-weight:900;letter-spacing:4px;text-transform:uppercase;text-align:center;background:#faf9ff;color:var(--ink);outline:none}
+.join input::placeholder,.kjoin input::placeholder{letter-spacing:1px;font-weight:700;text-transform:none;color:#a5a3c2}
+.join input:focus,.kjoin input:focus{border-color:var(--p2)}
+
+/* Kartu Cerita 5W1H */
+.kc{position:relative;overflow:hidden;color:#fff;background:radial-gradient(700px 420px at 90% 0,#7c3aed 0,transparent 60%),linear-gradient(165deg,#1e1b4b,#4c1d95 55%,#be185d)}
+.kc .eyebrow{background:rgba(255,255,255,.14);color:#fde68a}
+.kc h2 span{color:var(--y)}
+.kc .sub{color:rgba(255,255,255,.85);font-size:1.08rem}
+.kc .list li>span{background:rgba(255,255,255,.14)}
+.kc .list p{color:rgba(255,255,255,.75)}
+.kc .new{display:inline-block;background:var(--y);color:#3b2600;border-radius:99px;padding:2px 10px;font-size:.75rem;font-weight:900;margin-left:8px;vertical-align:middle;letter-spacing:.3px}
+.kjoin{display:flex;gap:8px;max-width:420px;margin-bottom:12px}
+.kjoin input{letter-spacing:6px;border-color:transparent}
+.kbtns{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.kbtns small{color:rgba(255,255,255,.7);font-size:.85rem;font-weight:600}
+.kcstage{position:relative;max-width:420px;margin:0 auto;padding:10px 0 120px}
+.kstory{background:#fffdf7;color:var(--ink);border-radius:24px;overflow:hidden;box-shadow:0 24px 50px rgba(10,4,40,.4);transform:rotate(-3deg);position:relative}
+.kill{height:120px;display:grid;place-items:center;font-size:3rem;letter-spacing:8px;background:linear-gradient(135deg,#0ea5e9,#0ea5e9bb 60%,#ffffff55)}
+.kstory b{display:block;font-size:1.25rem;font-weight:900;padding:14px 18px 2px}
+.kstory p{padding:0 18px 18px;color:var(--mut);font-size:.95rem}
+.ktime{position:absolute;top:12px;right:12px;background:#fff;border-radius:99px;padding:4px 10px;font-weight:900;font-size:.85rem;box-shadow:0 0 0 4px rgba(255,200,61,.6)}
+.kfan{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center}
+.kfan span{width:74px;height:100px;margin:0 -4px;border-radius:14px;background:var(--c);border:3px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.8rem;box-shadow:0 10px 20px rgba(0,0,0,.3);transform:rotate(calc((var(--i) - 2)*10deg)) translateY(calc((var(--i) - 2)*(var(--i) - 2)*4px));animation:fl 6s ease-in-out infinite;animation-delay:calc(var(--i)*-1.2s)}
+.kfan b{font-size:.62rem;letter-spacing:.5px;color:#fff;margin-top:2px}
+@media(max-width:420px){.kfan span{width:62px;height:86px;font-size:1.5rem}}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
 
 /* Guru */
 .split{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
@@ -207,7 +231,7 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Go Pintar, ke atas"><img src="icon.svg" width="38" height="38" alt="">Go <b>Pintar</b></a>
     <nav class="links" aria-label="Menu">
-      <a href="#fitur">Fitur</a><a href="#cara">Cara Main</a><a href="#mode">Mode</a><a href="#guru">Untuk Guru</a><a href="#faq">FAQ</a>
+      <a href="#fitur">Fitur</a><a href="#cara">Cara Main</a><a href="#mode">Mode</a><a href="#cerita">Kartu Cerita</a><a href="#guru">Untuk Guru</a><a href="#faq">FAQ</a>
     </nav>
     <a class="btn pri" href="main">▶ Main</a>
   </div>
@@ -219,12 +243,12 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
     <span class="emo e1" aria-hidden="true">⭐</span><span class="emo e2" aria-hidden="true">🧠</span><span class="emo e3" aria-hidden="true">✨</span>
     <div class="wrap">
       <div>
-        <span class="badge">🎉 Gratis untuk siswa SD se-Indonesia</span>
+        <span class="badge">🎉 2 game belajar gratis untuk siswa SD</span>
         <h1>Belajar jadi seru, <em>duel kuis</em> bareng teman!</h1>
-        <p class="lead">Go Pintar adalah duel kuis cepat untuk siswa SD. Main 2–10 orang sekaligus, jawab 5 soal dalam 15 detik per soal, lalu rebut podium juara kelas!</p>
+        <p class="lead">Go Pintar adalah duel kuis cepat untuk siswa SD. Main 2–10 orang sekaligus, jawab 5 soal dalam 15 detik per soal, lalu rebut podium juara kelas! Ada juga <b>Kartu Cerita 5W1H</b> untuk latihan membaca bersama guru.</p>
         <div class="cta">
           <a class="btn pri lg" href="main">⚔️ Main Sekarang</a>
-          <a class="btn ghost lg" href="#guru">🏫 Untuk Guru</a>
+          <a class="btn ghost lg" href="#cerita">🃏 Kartu Cerita</a>
         </div>
         <div class="checks"><span>✅ Tanpa daftar akun</span><span>✅ Ringan di HP</span><span>✅ Tanpa iklan</span></div>
       </div>
@@ -341,12 +365,39 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
     </div>
   </section>
 
+  <section id="cerita" class="kc">
+    <div class="wrap split">
+      <div class="rv">
+        <span class="eyebrow">GAME KEDUA · LITERASI</span>
+        <h2>Kartu Cerita 5W1H: <span>Misteri Cerita</span><em class="new">BARU</em></h2>
+        <p class="sub">Latihan membaca pemahaman yang seru. Cerita tampil serentak di HP siswa, lalu hilang, dan muncul 5 kartu misteri yang harus dipecahkan.</p>
+        <ul class="list">
+          <li><span>📖</span><div><b>Baca cerita bersama</b><p>Cerita bergambar dengan hitung mundur 30–120 detik. Pertanyaan belum tampil selama membaca.</p></div></li>
+          <li><span>🃏</span><div><b>Buka kartu Siapa, Apa, Di mana, Mengapa, Bagaimana</b><p>Pilihan ganda A–D atau jawaban singkat. Jawaban hanya bisa dikirim sekali.</p></div></li>
+          <li><span>🏆</span><div><b>Skor, nilai, podium, dan pembahasan</b><p>Benar dan cepat = poin besar. Nilai 0–100 dan pembahasan tampil di akhir.</p></div></li>
+          <li><span>👩‍🏫</span><div><b>Panel guru lengkap</b><p>Bank cerita (tambah, edit, impor/ekspor CSV), pantau siswa, unduh Excel, dan cetak laporan.</p></div></li>
+        </ul>
+        <form class="kjoin" action="cerita" method="get">
+          <input name="pin" required inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" placeholder="PIN dari guru" aria-label="PIN permainan Kartu Cerita">
+          <button class="btn pri" type="submit">Masuk</button>
+        </form>
+        <div class="kbtns"><a class="btn ghost" href="guru">👩‍🏫 Panel Guru</a><small>Guru masuk dengan akun Google</small></div>
+      </div>
+      <div class="rv d1" aria-hidden="true">
+        <div class="kcstage">
+          <div class="kstory"><div class="kill">🏫🧹🌷</div><span class="ktime">⏱️ 45</span><b>Kerja Bakti di Sekolah</b><p>Pada hari Jumat pagi, siswa kelas lima SD Harapan Bangsa melaksanakan kerja bakti. Kegiatan dipimpin oleh Bu Rina…</p></div>
+          <div class="kfan"><span style="--c:#ef4444;--i:0">🧑<b>SIAPA</b></span><span style="--c:#f59e0b;--i:1">📦<b>APA</b></span><span style="--c:#10b981;--i:2">📍<b>DI MANA</b></span><span style="--c:#3b82f6;--i:3">🤔<b>MENGAPA</b></span><span style="--c:#a855f7;--i:4">🛠️<b>BAGAIMANA</b></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="guru" class="alt">
     <div class="wrap split">
       <div class="rv">
         <span class="eyebrow">UNTUK BAPAK/IBU GURU</span>
         <h2>Kuis kelas tanpa ribet</h2>
-        <p style="color:var(--mut);font-size:1.08rem">Jadikan pengulangan materi lebih hidup. Siswa cukup membuka Go Pintar di HP masing-masing.</p>
+        <p style="color:var(--mut);font-size:1.08rem">Jadikan pengulangan materi lebih hidup. Siswa cukup membuka Go Pintar di HP masing-masing. Untuk latihan membaca, pakai <b>Panel Guru Kartu Cerita</b>.</p>
         <ul class="list">
           <li><span>🏫</span><div><b>Buat room &amp; atur jumlah pemain</b><p>Pilih batas 2–10 siswa per room.</p></div></li>
           <li><span>📋</span><div><b>Bagikan kode room</b><p>Tulis kodenya di papan tulis atau kirim lewat grup kelas.</p></div></li>
@@ -354,7 +405,7 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
           <li><span>📊</span><div><b>Bahas hasilnya bersama</b><p>Podium, peringkat lengkap, dan kunci jawaban tampil di akhir duel.</p></div></li>
         </ul>
         <p class="note">💡 Go Pintar memakai layanan gratis yang menampung sekitar <b>90 siswa online bersamaan</b>. Untuk satu kelas besar, bagi menjadi beberapa room (misalnya 3 room × 10 siswa).</p>
-        <a class="btn dark lg" href="main">🏫 Buat Room Kelas</a>
+        <div class="btns"><a class="btn dark lg" href="main">🏫 Buat Room Duel Kuis</a><a class="btn pri lg" href="guru">🃏 Panel Guru Kartu Cerita</a></div>
       </div>
       <div class="rv d1" aria-hidden="true">
         <div class="room">
@@ -386,6 +437,8 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
         <details><summary>Bagaimana skor dihitung?</summary><p>Jawaban benar mendapat 50 poin ditambah bonus kecepatan hingga 50 poin. Penjawab benar tercepat di setiap soal mendapat tambahan 20 poin.</p></details>
         <details><summary>Bisakah dimainkan di HP?</summary><p>Bisa, di browser HP apa saja (Chrome, Safari, dan lainnya). Ukurannya kecil sehingga hemat kuota, dan bisa dipasang ke layar utama lewat menu "Tambahkan ke layar utama".</p></details>
         <details><summary>Bagaimana kalau koneksi terputus saat duel?</summary><p>Buka lagi Go Pintar, kamu akan tersambung kembali ke room yang sama selama duel masih berjalan. Jika pembuat room terputus, pemain lain otomatis menggantikannya agar duel tetap lanjut.</p></details>
+        <details><summary>Apa itu Kartu Cerita 5W1H?</summary><p>Game membaca pemahaman. Guru membuat permainan dan membagikan PIN 6 angka. Siswa membaca cerita di HP sampai waktu habis, lalu menjawab 5 kartu: Siapa, Apa, Di mana, Mengapa, dan Bagaimana. Skor dihitung dari ketepatan dan kecepatan.</p></details>
+        <details><summary>Apakah guru perlu akun untuk Kartu Cerita?</summary><p>Guru masuk dengan akun Google agar bank cerita dan arsip hasil tersimpan aman dan hanya bisa dibuka guru itu sendiri. Siswa tidak perlu akun: cukup PIN, nama, dan kelas.</p></details>
         <details><summary>Kenapa muncul tulisan "Server sedang penuh"?</summary><p>Go Pintar memakai layanan gratis yang menampung sekitar 90 pemain online bersamaan. Tunggu sebentar lalu coba lagi.</p></details>
       </div>
     </div>
@@ -406,8 +459,8 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
 <footer>
   <div class="wrap">
     <a class="brand" href="#top"><img src="icon.svg" width="32" height="32" alt="">Go <b>Pintar</b></a>
-    <nav aria-label="Tautan bawah"><a href="main">Main</a><a href="#cara">Cara Main</a><a href="#guru">Untuk Guru</a><a href="#faq">FAQ</a></nav>
-    <p>© <span id="yr">2026</span> Go Pintar · Duel kuis untuk siswa SD Indonesia 🇮🇩</p>
+    <nav aria-label="Tautan bawah"><a href="main">Duel Kuis</a><a href="cerita">Kartu Cerita</a><a href="guru">Panel Guru</a><a href="#cara">Cara Main</a><a href="#faq">FAQ</a></nav>
+    <p>© <span id="yr">2026</span> Go Pintar · Game belajar untuk siswa SD Indonesia 🇮🇩</p>
   </div>
 </footer>
 
@@ -426,6 +479,8 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
   var f = document.querySelector('.join');
   // Kode room hanya huruf/angka; dirapikan saat diketik agar lolos pola isian.
   f.room.addEventListener('input', function () { var v = f.room.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(); if (v !== f.room.value) f.room.value = v; });
+  var k = document.querySelector('.kjoin');
+  k.pin.addEventListener('input', function () { var v = k.pin.value.replace(/\D/g, '').slice(0, 6); if (v !== k.pin.value) k.pin.value = v; });
   document.getElementById('yr').textContent = new Date().getFullYear();
 })();
 </script>

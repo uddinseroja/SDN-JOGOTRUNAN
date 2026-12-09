@@ -112,6 +112,16 @@ try {
     await page.fill('.join input', ' k7q2m ');
     await page.click('.join button');
     await page.waitForURL(/\/main\?room=K7Q2M$/);
+    // Kartu Cerita: form PIN → /cerita?pin=…, tautan panel guru → /guru
+    await page.route(/\/(cerita|guru)(\?|$)/, (r) => r.fulfill({ contentType: 'text/html', body: '<p>kc</p>' }));
+    await page.goto(home + '#cerita');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'bagian Kartu Cerita tidak melebar');
+    await page.fill('.kjoin input', ' 12a3456 ');
+    await page.click('.kjoin button');
+    await page.waitForURL(/\/cerita\?pin=123456$/);
+    await page.goto(home + '#cerita');
+    await page.click('.kbtns a[href=guru]');
+    await page.waitForURL(/\/guru$/);
     await page.close();
   });
 

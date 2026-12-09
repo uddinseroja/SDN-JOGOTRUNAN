@@ -164,6 +164,131 @@
           ".validate": false
         }
       }
+    },
+
+    "kc": {
+      "$pin": {
+        ".write": "auth != null && data.exists() && !newData.exists() && (!data.child('meta').exists() || data.child('meta/host').val() === auth.uid || data.child('meta/createdAt').val() < now - 21600000)",
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('host').val() === auth.uid && $pin.matches(/^[0-9]{6}$/) && !root.child('kc/' + $pin + '/players').exists()) || (data.exists() && data.child('host').val() === auth.uid))",
+          ".validate": "newData.hasChildren(['host', 'status', 'createdAt', 'title', 'rounds', 'readSec', 'ansSec', 'ids'])",
+          "host": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "status": {
+            ".validate": "newData.val() === 'lobby' || newData.val() === 'play' || newData.val() === 'done'"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === now) || (data.exists() && newData.val() === data.val()))"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "rounds": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+          },
+          "readSec": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300"
+          },
+          "ansSec": {
+            ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 600"
+          },
+          "ids": {
+            "$i": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            }
+          },
+          "hostOn": {
+            ".validate": "newData.isBoolean()"
+          },
+          "endedAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "state": {
+          ".read": "auth != null",
+          ".write": "auth != null && newData.parent().child('meta/host').val() === auth.uid",
+          ".validate": "newData.hasChildren(['ph', 'r'])",
+          "ph": {
+            ".validate": "newData.val() === 'lobby' || newData.val() === 'read' || newData.val() === 'cards' || newData.val() === 'review' || newData.val() === 'final'"
+          },
+          "r": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 5"
+          }
+        },
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && ((auth.uid === $uid && ((data.exists() && newData.exists()) || root.child('kc/' + $pin + '/meta/status').val() === 'lobby')) || root.child('kc/' + $pin + '/meta/host').val() === auth.uid)",
+            ".validate": "newData.hasChildren(['name', 'kelas', 'key', 'online', 'at']) && newData.parent().parent().child('names/' + newData.child('key').val()).val() === $uid",
+            "name": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9 .'-]{1,24}$/) && (!data.exists() || newData.val() === data.val())"
+            },
+            "kelas": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9 -]{1,10}$/) && (!data.exists() || newData.val() === data.val())"
+            },
+            "key": {
+              ".validate": "newData.val() === (newData.parent().child('name').val() + '|' + newData.parent().child('kelas').val()).toLowerCase().replace(' ', '').replace('.', '')"
+            },
+            "online": {
+              ".validate": "newData.isBoolean()"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "names": {
+          "$key": {
+            ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && root.child('kc/' + $pin + '/meta/status').val() === 'lobby') || (data.exists() && !newData.exists() && ((data.val() === auth.uid && root.child('kc/' + $pin + '/meta/status').val() === 'lobby') || root.child('kc/' + $pin + '/meta/host').val() === auth.uid)))",
+            ".validate": "newData.isString()"
+          }
+        },
+        "answers": {
+          ".read": "auth != null && root.child('kc/' + $pin + '/meta/host').val() === auth.uid",
+          "$r": {
+            "$uid": {
+              "$i": {
+                ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('kc/' + $pin + '/players/' + $uid).exists() && root.child('kc/' + $pin + '/state/ph').val() === 'cards' && $r === 'r' + root.child('kc/' + $pin + '/state/r').val() && now <= root.child('kc/' + $pin + '/state/end').val() + 3000",
+                ".validate": "$i.matches(/^[0-4]$/) && newData.hasChildren(['v', 't'])",
+                "v": {
+                  ".validate": "(newData.isNumber() && newData.val() >= 0 && newData.val() <= 3) || (newData.isString() && newData.val().length <= 60)"
+                },
+                "t": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= root.child('kc/' + $pin + '/state/end').val() - root.child('kc/' + $pin + '/state/start').val() + 3000 && newData.val() >= now - root.child('kc/' + $pin + '/state/start').val() - 5000"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            }
+          }
+        },
+        "board": {
+          ".read": "auth != null",
+          ".write": "auth != null && newData.parent().child('meta/host').val() === auth.uid"
+        },
+        "reveal": {
+          ".read": "auth != null",
+          ".write": "auth != null && newData.parent().child('meta/host').val() === auth.uid"
+        },
+        "res": {
+          ".read": "auth != null && root.child('kc/' + $pin + '/meta/host').val() === auth.uid",
+          ".write": "auth != null && newData.parent().child('meta/host').val() === auth.uid",
+          "$r": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid"
+            }
+          }
+        }
+      }
     }
   }
 }

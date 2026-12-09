@@ -6,11 +6,13 @@
   "description": "Go Pintar — duel kuis multipemain (2–10 pemain) untuk siswa SD, berjalan di paket gratis Firebase Spark.",
   "scripts": {
     "build": "node build.mjs",
-    "emulators": "firebase emulators:start --only database,auth --project demo-duel",
+    "emulators": "firebase emulators:start --only database,auth,firestore --project demo-duel",
     "serve": "node test/serve.mjs",
     "test:rules": "node test/rules.test.mjs",
     "test:e2e": "node test/e2e.test.mjs",
-    "deploy": "npm run build && firebase deploy --only hosting,database"
+    "test:kc": "node test/kc.test.mjs",
+    "test:kc-rules": "node test/kc-rules.test.mjs",
+    "deploy": "npm run build && firebase deploy --only hosting,database,firestore"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

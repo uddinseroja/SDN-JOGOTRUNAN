@@ -1,4 +1,4 @@
-# ⚔️ Go Pintar — Duel Kuis SD Multipemain
+# ⚔️ Go Pintar — Duel Kuis SD Multipemain & 🃏 Kartu Cerita 5W1H
 
 **Go Pintar** adalah duel kuis cepat untuk siswa SD. **2–10 pemain per room**, 5 soal, 15 detik per soal.
 Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Database + Hosting + login anonim).
@@ -13,19 +13,28 @@ Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Databa
 - **🔑 Gabung dengan Kode**: masukkan kode 5 huruf dari guru/teman. Tautan `…/?room=KODE` juga bisa dipakai.
 - Pemain yang mencoba masuk setelah duel dimulai mendapat pesan **"Duel sudah berjalan"**.
 
+**Game kedua: 🃏 Kartu Cerita 5W1H — Misteri Cerita** (latihan membaca pemahaman). Guru login Google di
+`/guru`, membuat permainan, dan membagikan PIN 6 angka. Siswa membuka `/cerita`, membaca cerita sampai waktu
+habis, lalu menjawab 5 kartu: Siapa, Apa, Di mana, Mengapa, Bagaimana. Ada bank cerita, impor/ekspor CSV,
+unduh Excel, dan cetak laporan. Panduan lengkap (struktur database, instalasi, panduan guru dan siswa):
+**[KARTU-CERITA.md](KARTU-CERITA.md)**.
+
 ## Isi folder
 
 | File | Fungsi |
 |---|---|
 | `public/index.html` | Halaman landing (beranda) ±26 KB (gzip ±8 KB): perkenalan, fitur, cara main, mode, info guru, FAQ |
 | `public/main.html` | Aplikasi game siap pakai di alamat `/main`: **satu file terminifikasi ±46 KB** (gzip ±17 KB) |
+| `public/cerita.html`, `public/guru.html` | Kartu Cerita 5W1H: halaman siswa dan panel guru (lihat `KARTU-CERITA.md`) |
 | `public/manifest.webmanifest`, `public/icon.svg` | Ikon & pemasangan ke layar utama HP (±1 KB) |
 | `src/index.html` | Sumber halaman landing |
 | `src/app.js`, `src/style.css`, `src/main.html` | Kode sumber game yang mudah dibaca |
 | `src/soal.js` | Bank soal (di dalam aplikasi, tidak diunduh dari database) |
-| `database.rules.json` | Aturan keamanan Realtime Database |
+| `src/cerita/` | Kode sumber Kartu Cerita 5W1H |
+| `database.rules.json` | Aturan keamanan Realtime Database (Duel Kuis + bagian `kc` untuk Kartu Cerita) |
+| `firestore.rules`, `firestore.indexes.json` | Aturan dan indeks Cloud Firestore (bank cerita & arsip hasil Kartu Cerita) |
 | `firebase.json` | Konfigurasi Hosting (header cache, situs, pengalihan) dan emulator |
-| `build.mjs` | Membuat `public/index.html` (landing) dan `public/main.html` (game) dari `src/` |
+| `build.mjs` | Membuat `public/index.html` (landing), `public/main.html` (game), `public/cerita.html` dan `public/guru.html` dari `src/` |
 | `test/` | Uji rules dan uji end-to-end multipemain dengan Firebase Emulator |
 
 ## Halaman & alamat
@@ -35,6 +44,8 @@ Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Databa
 | `/` | Halaman landing: perkenalan Go Pintar, fitur, cara main, 3 mode, info untuk guru, FAQ, dan tombol **Main** |
 | `/main` | Game. Tautan `/main?room=KODE` langsung membuka room tersebut |
 | `/?room=KODE` | Diteruskan otomatis ke `/main?room=KODE` (tautan lama tetap jalan) |
+| `/cerita` | Kartu Cerita 5W1H untuk siswa. `/cerita?pin=123456` mengisi PIN otomatis |
+| `/guru` | Panel guru Kartu Cerita (login Google) |
 
 Form **Gabung dengan Kode** di landing langsung membuka `/main?room=KODE`. Aplikasi yang dipasang di layar utama
 HP langsung membuka `/main`.
@@ -59,6 +70,9 @@ HP langsung membuka `/main`.
    ```
 
    Aplikasi tersedia di `https://NAMA-PROYEK.web.app`.
+
+   Untuk **Kartu Cerita 5W1H**, buat juga Cloud Firestore dan aktifkan login Google, lalu
+   `npx firebase deploy --only hosting,database,firestore` (langkah lengkap: `KARTU-CERITA.md` bagian 5).
 
    `firebase.json` di repo ini sudah diatur untuk proyek Go Pintar: situs `go-pintar` menyajikan aplikasi dan
    situs `duel-kuis-jogotrunan` hanya mengalihkan ke situs itu. Untuk proyek Anda sendiri, hapus blok situs
@@ -200,7 +214,8 @@ Setelah itu jalankan `npm run build` dan deploy ulang.
 
 ```bash
 npm install
-npm run build                 # src/ → public/index.html (landing, maks 40 KB) + public/main.html (game, maks 80 KB)
+npm run build                 # src/ → public/index.html (landing, maks 40 KB), public/main.html (game, maks 80 KB),
+                              #        public/cerita.html + public/guru.html (Kartu Cerita)
 
 # Uji lokal dengan Firebase Emulator (tanpa menyentuh proyek asli)
 npm run emulators             # terminal 1
@@ -209,6 +224,8 @@ npm run serve                 # terminal 2 → buka http://127.0.0.1:5055/main?e
 npm run test:rules            # uji database.rules.json
 npm i -D playwright && npx playwright install chromium
 npm run test:e2e              # halaman landing + 12 skenario multipemain dengan beberapa browser sekaligus
+npm run test:kc-rules         # aturan keamanan Kartu Cerita (Realtime Database + Firestore)
+npm run test:kc               # Kartu Cerita: 1 guru + beberapa HP siswa (lihat KARTU-CERITA.md)
 ```
 
 Skenario E2E yang diuji: room kelas 3 pemain (skor, bonus tercepat, peringkat sementara, hasil akhir, papan
