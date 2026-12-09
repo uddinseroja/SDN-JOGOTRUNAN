@@ -1,5 +1,4 @@
 node_modules
 *-debug.log
 .firebase/
-.firebaserc
 test-shots/

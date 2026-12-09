@@ -3,6 +3,8 @@
 Duel kuis cepat untuk siswa SD. **2–10 pemain per room**, 5 soal, 15 detik per soal.
 Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Database + Hosting + login anonim).
 
+**Versi langsung:** <https://duel-kuis-jogotrunan.web.app> (proyek Firebase `duel-kuis-jogotrunan`, database di `asia-southeast1`).
+
 - **⚔️ Cari Lawan Acak**: pemain digabung ke room publik yang masih menunggu. Duel mulai otomatis saat room
   penuh, atau 20 detik setelah ada minimal 2 pemain.
 - **🏫 Buat Room (Guru/Kelas)**: host memilih batas pemain (2–10, bawaan 6), membagikan kode room, lalu
