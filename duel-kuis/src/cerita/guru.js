@@ -27,27 +27,9 @@ const col = (n) => FSx().collection(fb.fs, n);
 
 // ================================================================ util
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ')
-  .replace(/\s+/g, ' ').trim().replace(/^(di|ke|dari|karena|sebab|dengan|oleh|yaitu|adalah|yang) /, '');
-function lev(a, b) {
-  const d = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    let prev = d[0]; d[0] = i;
-    for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
-  }
-  return d[b.length];
-}
-// Jawaban singkat dianggap benar bila sama dengan kunci/jawaban lain (abaikan huruf besar, tanda baca, kata "di/karena/dengan…"
-// di depan, dan salah ketik kecil).
-export function shortOk(v, k, alt) {
-  const x = norm(v);
-  if (!x) return false;
-  return [k, ...String(alt || '').split('|')].map(norm).filter(Boolean)
-    .some((y) => x === y || (y.length >= 4 && lev(x, y) <= (y.length >= 9 ? 2 : 1)));
-}
 const TOK_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 const token = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => TOK_CH[x % TOK_CH.length]).join('');
-const keyText = (q) => (q.tp === 'pg' ? q.o[q.k] : q.k);
+const keyText = (q) => q.o[q.k];
 const fmtDate = (t) => new Date(t).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 const JL = Object.fromEntries(JENIS.map((j) => [j.id, j.label]));
 const jen = (id) => JENIS.find((j) => j.id === id) || JENIS[0];
@@ -161,7 +143,7 @@ function bankHtml() {
 function slistHtml(list) {
   if (!list.length) return `<div class="card center"><p>Belum ada cerita yang cocok.</p>${S.stories.length ? '' : '<button class="btn sec" data-act="seed">✨ Muat contoh cerita</button>'}</div>`;
   return list.map((s) => `<article class="scard"><div class="sthumb" style="background:${katColor(s.kategori)}">${s.img ? `<img src="${esc(s.img)}" alt="">` : `<span>${esc([...(s.ilu || katEmo(s.kategori))].slice(0, 3).join(''))}</span>`}</div>
-<div class="sinfo"><small>${esc(s.kode)} · ${katEmo(s.kategori)} ${esc(katName(s.kategori))}</small><b>${esc(s.judul)}</b><small>Kelas ${s.kelas} · ${TINGKAT[s.tingkat] || s.tingkat} · ⏱️ ${s.durasi} dtk · ${s.qs.map((q) => (q.tp === 'pg' ? 'PG' : 'Singkat')).join('/')}</small></div>
+<div class="sinfo"><small>${esc(s.kode)} · ${katEmo(s.kategori)} ${esc(katName(s.kategori))}</small><b>${esc(s.judul)}</b><small>Kelas ${s.kelas} · ${TINGKAT[s.tingkat] || s.tingkat} · ⏱️ ${s.durasi} dtk · 5 soal PG</small></div>
 <div class="sact"><button class="btn sm ghost" data-act="viewStory" data-id="${s.id}" aria-label="Lihat">👁️</button><button class="btn sm ghost" data-act="editStory" data-id="${s.id}" aria-label="Edit">✏️</button><button class="btn sm ghost" data-act="delStory" data-id="${s.id}" aria-label="Hapus">🗑️</button></div></article>`).join('');
 }
 function updBankList() { const l = filtered(); $('#slist').innerHTML = slistHtml(l); $('#bankInfo').textContent = `${l.length} dari ${S.stories.length} cerita`; }
@@ -187,13 +169,12 @@ ${JENIS.map((j, i) => qBlock(j, s.qs[i] || { j: j.id, q: '', tp: 'pg', o: ['', '
 <div class="row sticky"><button class="btn pri" type="submit">💾 Simpan Cerita</button><button type="button" class="btn ghost" data-act="closeEd">Batal</button></div>
 </form></div>`;
 }
+// Semua kartu pilihan ganda A–D.
 function qBlock(j, q, i) {
-  const pg = q.tp !== 's';
+  const o = Array.isArray(q.o) ? q.o : ['', '', '', ''];
   return `<fieldset class="qb" style="--c:${j.c}"><legend>${j.emo} Kartu ${j.label} <small>— ${j.hint}</small></legend>
 <label>Pertanyaan<input name="q${i}" value="${esc(q.q)}" maxlength="300" placeholder="${['Siapa…?', 'Apa…?', 'Di mana…?', 'Mengapa…?', 'Bagaimana…?'][i]}"></label>
-<div class="tp"><label><input type="radio" name="tp${i}" value="pg"${pg ? ' checked' : ''}> Pilihan ganda (A–D)</label><label><input type="radio" name="tp${i}" value="s"${pg ? '' : ' checked'}> Jawaban singkat</label></div>
-<div class="pgbox"${pg ? '' : ' hidden'}>${[0, 1, 2, 3].map((k) => `<div class="optrow"><label class="okr" title="Tandai jawaban benar"><input type="radio" name="k${i}" value="${k}"${pg && q.k === k ? ' checked' : ''}><b>${'ABCD'[k]}</b></label><input name="o${i}_${k}" value="${esc(pg ? q.o[k] : '')}" maxlength="150" placeholder="Pilihan ${'ABCD'[k]}"></div>`).join('')}<small class="mut">Klik huruf di depan pilihan untuk menandai jawaban yang benar.</small></div>
-<div class="sbox"${pg ? ' hidden' : ''}><label>Kunci jawaban<input name="ks${i}" value="${esc(pg ? '' : q.k)}" maxlength="60"></label><label>Jawaban lain yang juga benar <small>(pisahkan dengan tanda |)</small><input name="alt${i}" value="${esc(pg ? '' : q.alt || '')}" maxlength="300" placeholder="Contoh: Ibu Rina|Rina"></label></div>
+<div class="pgbox"><p class="sm"><b>Pilihan jawaban A–D</b></p>${[0, 1, 2, 3].map((k) => `<div class="optrow"><label class="okr" title="Tandai jawaban benar"><input type="radio" name="k${i}" value="${k}"${q.k === k ? ' checked' : ''}><b>${'ABCD'[k]}</b></label><input name="o${i}_${k}" value="${esc(o[k] || '')}" maxlength="150" placeholder="Pilihan ${'ABCD'[k]}"></div>`).join('')}<small class="mut">Klik huruf di depan pilihan untuk menandai jawaban yang benar. Urutan pilihan diacak di HP siswa.</small></div>
 <label>Pembahasan<textarea name="e${i}" rows="2" maxlength="600" placeholder="Penjelasan jawaban yang benar">${esc(q.e || '')}</textarea></label>
 </fieldset>`;
 }
@@ -233,19 +214,12 @@ function readEditor() {
   if (!s.isi) return 'Isi cerita wajib diisi.';
   for (let i = 0; i < 5; i++) {
     const j = JENIS[i];
-    const q = { j: j.id, q: g('q' + i), tp: g('tp' + i) === 's' ? 's' : 'pg', e: g('e' + i) };
+    const q = { j: j.id, q: g('q' + i), tp: 'pg', o: [0, 1, 2, 3].map((k) => g(`o${i}_${k}`)), k: 0, e: g('e' + i) };
     if (!q.q) return `Pertanyaan kartu ${j.label} wajib diisi.`;
-    if (q.tp === 'pg') {
-      q.o = [0, 1, 2, 3].map((k) => g(`o${i}_${k}`));
-      if (q.o.some((o) => !o)) return `Isi keempat pilihan A–D pada kartu ${j.label}.`;
-      if (new Set(q.o.map((o) => o.toLowerCase())).size < 4) return `Pilihan pada kartu ${j.label} tidak boleh ada yang sama.`;
-      if (fd.get('k' + i) == null) return `Tandai jawaban yang benar pada kartu ${j.label}.`;
-      q.k = +fd.get('k' + i);
-    } else {
-      q.k = g('ks' + i);
-      q.alt = g('alt' + i);
-      if (!q.k) return `Kunci jawaban kartu ${j.label} wajib diisi.`;
-    }
+    if (q.o.some((o) => !o)) return `Isi keempat pilihan A–D pada kartu ${j.label}.`;
+    if (new Set(q.o.map((o) => o.toLowerCase())).size < 4) return `Pilihan pada kartu ${j.label} tidak boleh ada yang sama.`;
+    if (fd.get('k' + i) == null) return `Tandai jawaban yang benar pada kartu ${j.label}.`;
+    q.k = +fd.get('k' + i);
     s.qs.push(q);
   }
   return s;
@@ -278,15 +252,15 @@ function viewStory(id) {
   if (!s) return;
   ov(`<div class="ehd"><h2>${esc(s.judul)}</h2><button class="icon" data-act="closeOv">✕</button></div>
 <article class="story-card">${illo(s, true)}<div class="sbody"><span class="kat">${katEmo(s.kategori)} ${esc(katName(s.kategori))} · Kelas ${s.kelas} · ${TINGKAT[s.tingkat]}</span>${s.isi.split(/\n+/).map((p) => `<p>${esc(p)}</p>`).join('')}</div></article>
-${s.qs.map((q, i) => `<div class="rv ok" style="--c:${jen(q.j).c}"><div class="rvt">${jen(q.j).emo} ${JL[q.j]}</div><p class="rq">${esc(q.q)}</p>${q.tp === 'pg' ? `<ol type="A" class="opts">${q.o.map((o, k) => `<li${k === q.k ? ' class="key"' : ''}>${esc(o)}${k === q.k ? ' ✅' : ''}</li>`).join('')}</ol>` : `<p>🔑 <b>${esc(q.k)}</b>${q.alt ? ` <span class="mut">(juga: ${esc(q.alt.split('|').join(', '))})</span>` : ''}</p>`}${q.e ? `<p class="bahas">💡 ${esc(q.e)}</p>` : ''}</div>`).join('')}`);
+${s.qs.map((q, i) => `<div class="rv ok" style="--c:${jen(q.j).c}"><div class="rvt">${jen(q.j).emo} ${JL[q.j]}</div><p class="rq">${esc(q.q)}</p><ol type="A" class="opts">${q.o.map((o, k) => `<li${k === q.k ? ' class="key"' : ''}>${esc(o)}${k === q.k ? ' ✅' : ''}</li>`).join('')}</ol>${q.e ? `<p class="bahas">💡 ${esc(q.e)}</p>` : ''}</div>`).join('')}`);
 }
 
 // ---------- CSV bank cerita
 const CSV_HEAD = ['id', 'judul', 'kategori', 'kelas', 'tingkat', 'durasi_baca', 'ilustrasi', 'isi',
-  ...JENIS.flatMap((j) => ['pertanyaan', 'tipe', 'a', 'b', 'c', 'd', 'kunci', 'jawaban_lain', 'pembahasan'].map((c) => `${j.id}_${c}`))];
+  ...JENIS.flatMap((j) => ['pertanyaan', 'a', 'b', 'c', 'd', 'kunci', 'pembahasan'].map((c) => `${j.id}_${c}`))];
 function storyRow(s) {
   return [s.kode, s.judul, s.kategori, s.kelas, s.tingkat, s.durasi, s.ilu || '', s.isi,
-    ...s.qs.flatMap((q) => [q.q, q.tp === 'pg' ? 'pg' : 'singkat', ...(q.tp === 'pg' ? q.o : ['', '', '', '']), q.tp === 'pg' ? 'ABCD'[q.k] : q.k, q.tp === 'pg' ? '' : q.alt || '', q.e || ''])];
+    ...s.qs.flatMap((q) => [q.q, ...q.o, 'ABCD'[q.k], q.e || ''])];
 }
 function rowStory(cells, idx) {
   const g = (name) => unsafe(String(cells[idx[name]] ?? '').trim());
@@ -303,13 +277,12 @@ function rowStory(cells, idx) {
     const p = (c) => g(`${j.id}_${c}`);
     const q = { j: j.id, q: p('pertanyaan'), e: p('pembahasan') };
     if (!q.q) throw new Error(`pertanyaan ${j.label} kosong`);
-    if (/^s(ingkat)?$/i.test(p('tipe'))) { q.tp = 's'; q.k = p('kunci'); q.alt = p('jawaban_lain'); if (!q.k) throw new Error(`kunci ${j.label} kosong`); }
-    else {
-      q.tp = 'pg'; q.o = ['a', 'b', 'c', 'd'].map(p);
-      if (q.o.some((o) => !o)) throw new Error(`pilihan A–D ${j.label} belum lengkap`);
-      q.k = 'ABCD'.indexOf(p('kunci').toUpperCase());
-      if (q.k < 0) throw new Error(`kunci ${j.label} harus A, B, C, atau D`);
-    }
+    q.tp = 'pg';
+    q.o = ['a', 'b', 'c', 'd'].map(p);
+    if (q.o.some((o) => !o)) throw new Error(`pilihan A–D ${j.label} belum lengkap (semua soal pilihan ganda)`);
+    if (new Set(q.o.map((o) => o.toLowerCase())).size < 4) throw new Error(`pilihan ${j.label} ada yang sama`);
+    q.k = 'ABCD'.indexOf(p('kunci').toUpperCase());
+    if (p('kunci').length !== 1 || q.k < 0) throw new Error(`kunci ${j.label} harus A, B, C, atau D`);
     s.qs.push(q);
   }
   return s;
@@ -505,13 +478,11 @@ async function toRead(r) {
 async function toCards(r) {
   const s = storyOf(r);
   const t = now();
-  const cards = s.qs.map((q) => (q.tp === 'pg' ? { j: q.j, q: q.q, tp: 'pg', o: shuffle([...q.o]) } : { j: q.j, q: q.q, tp: 's' }));
+  const cards = s.qs.map((q) => ({ j: q.j, q: q.q, tp: 'pg', o: shuffle([...q.o]) })); // urutan pilihan diacak, tanpa kunci
   await fb.D.set(P('state'), { ph: 'cards', r, start: t, end: t + S.meta.ansSec * 1000, cards, judul: s.judul, done: 0 });
 }
-function check(q, c, v) {
-  if (q.tp === 'pg') return typeof v === 'number' && c.o && c.o[v] === q.o[q.k];
-  return typeof v === 'string' && shortOk(v, q.k, q.alt);
-}
+// Pilihan diacak per permainan, jadi jawaban dicocokkan lewat teks pilihan yang dipilih siswa.
+const check = (q, c, v) => Number.isInteger(v) && !!c.o && c.o[v] === q.o[q.k];
 // Memeriksa semua jawaban satu cerita, lalu menulis kunci + hasil + papan skor sekaligus.
 async function grade(toPhase = 'review') {
   const st = S.st;
@@ -595,7 +566,7 @@ async function archive() {
     const jw = [];
     rounds.forEach((r) => (rv['r' + r].cards || []).forEach((c, i) => {
       const a = rs['r' + r]?.[uid]?.a?.[i];
-      jw.push({ r, i, v: a ? (c.tp === 'pg' ? `${'ABCD'[a.v]}. ${c.o[a.v]}` : String(a.v)) : '', ok: !!a?.ok, pts: a?.pts || 0 });
+      jw.push({ r, i, v: a ? `${'ABCD'[a.v]}. ${c.o[a.v]}` : '', ok: !!a?.ok, pts: a?.pts || 0 });
     }));
     return { name: pl[uid].name, kelas: pl[uid].kelas, skor: b.s, benar: b.b, salah: rounds.length * 5 - b.b, nilai: rounds.length ? Math.round((b.b / (rounds.length * 5)) * 100) : 0, waktu: b.w, jw };
   }).sort((a, b) => b.skor - a.skor || a.waktu - b.waktu || a.name.localeCompare(b.name));
@@ -824,7 +795,7 @@ async function delRes(id) {
 // ================================================================ PANDUAN
 function helpHtml() {
   return `<div class="card help"><h2>❓ Panduan Singkat</h2>
-<h3>1. Siapkan bank cerita</h3><ol><li>Buka menu <b>📚 Bank Cerita</b>. Saat pertama masuk, ${CONTOH.length} contoh cerita sudah tersedia.</li><li>Tekan <b>➕ Tambah Cerita</b>, isi judul, kategori, kelas, tingkat, durasi membaca, isi cerita, dan 5 kartu (Siapa, Apa, Di mana, Mengapa, Bagaimana) beserta kunci dan pembahasan.</li><li>Untuk banyak cerita sekaligus: <b>📄 Template CSV</b> → isi di Excel/Google Sheets → simpan sebagai CSV → <b>⬆️ Impor CSV</b>.</li></ol>
+<h3>1. Siapkan bank cerita</h3><ol><li>Buka menu <b>📚 Bank Cerita</b>. Saat pertama masuk, ${CONTOH.length} contoh cerita sudah tersedia.</li><li>Tekan <b>➕ Tambah Cerita</b>, isi judul, kategori, kelas, tingkat, durasi membaca, isi cerita, dan 5 kartu pilihan ganda (Siapa, Apa, Di mana, Mengapa, Bagaimana): pertanyaan, pilihan A–D, kunci, dan pembahasan.</li><li>Untuk banyak cerita sekaligus: <b>📄 Template CSV</b> → isi di Excel/Google Sheets → simpan sebagai CSV → <b>⬆️ Impor CSV</b>.</li></ol>
 <h3>2. Mulai permainan</h3><ol><li>Menu <b>🎮 Permainan</b>: pilih kelas/kategori/tingkat, jumlah cerita, waktu membaca, dan waktu menjawab.</li><li>Pilih cara siswa masuk: <b>📲 Undangan WhatsApp</b> (siswa mengetuk tautan undangan, hanya pemegang tautan yang bisa masuk) atau <b>🔢 Kode PIN</b> (siswa membuka <b>${esc(location.host)}/cerita</b> dan mengetik kode).</li><li>Tekan <b>Buat Permainan</b>, lalu tekan <b>💬 Kirim via WhatsApp</b> dan pilih grup kelas. Untuk mode kode, PIN juga bisa ditayangkan di proyektor.</li><li>Siswa mengisi nama dan kelas, lalu menunggu.</li><li>Setelah semua masuk, tekan <b>▶ Mulai Permainan</b>.</li></ol>
 <h3>3. Selama bermain</h3><ul><li>Cerita tampil serentak. Saat waktu habis, cerita hilang dan muncul 5 kartu pertanyaan.</li><li>Pantau siapa yang sudah menjawab. Kartu otomatis ditutup saat semua siswa selesai atau waktu habis.</li><li>Bahas jawaban, lalu tekan <b>Cerita berikutnya</b>. Tombol <b>🛑 Akhiri permainan</b> bisa ditekan kapan saja.</li><li>Biarkan halaman guru tetap terbuka selama permainan. Jika tertutup, buka lagi /guru dan permainan berlanjut.</li></ul>
 <h3>4. Hasil</h3><ul><li>Hasil otomatis tersimpan di menu <b>📊 Hasil</b>: nama, benar, salah, nilai (0–100), skor, waktu, dan peringkat.</li><li>Unduh <b>📗 Excel</b> atau <b>📄 CSV</b>, atau <b>🖨️ Cetak</b> laporan.</li></ul>

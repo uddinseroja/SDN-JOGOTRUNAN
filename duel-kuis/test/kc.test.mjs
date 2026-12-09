@@ -120,19 +120,14 @@ async function noOverflow(p, who) {
   const w = await p.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(w <= 0, `${who}: halaman melebar ${w}px (scroll ke samping)`);
 }
-// Jawab satu kartu di HP siswa. benar=true → pilih/tulis kunci; false → jawaban salah.
+// Jawab satu kartu di HP siswa (pilihan ganda). benar=true → pilih kunci; false → pilihan lain.
 async function answerCard(s, q, benar) {
   const p = s.page;
   const j = { siapa: 'SIAPA', apa: 'APA', dimana: 'DI MANA', mengapa: 'MENGAPA', bagaimana: 'BAGAIMANA' }[q.j];
   await p.click(`.kcard.closed[aria-label="Buka kartu ${j}"]`);
   await p.waitForSelector('.kcard.open');
-  if (q.tp === 'pg') {
-    const target = benar ? q.o[q.k] : q.o[(q.k + 1) % 4];
-    await p.locator('.kcard.open .kopt', { hasText: target }).click();
-  } else {
-    await p.fill('.kcard.open .kshort input', benar ? q.k.toLowerCase() + '.' : 'tidak tahu');
-    await p.click('.kcard.open .kshort button');
-  }
+  const target = benar ? q.o[q.k] : q.o[(q.k + 1) % 4];
+  await p.locator('.kcard.open .kopt', { hasText: target }).click();
   await p.waitForSelector(`.kcard.done:has-text("${j}")`);
 }
 const shot = async (x, n) => (await sleep(1300), x.page.screenshot({ path: pjoin(SHOTS, `kc-${n}.png`) }));
@@ -214,25 +209,25 @@ try {
     const stCards = await rtdb('GET', `kc/${pin}/state`);
     assert.equal(stCards.cards.length, 5);
     for (const c of stCards.cards) assert.ok(!('k' in c) && !('e' in c) && !('alt' in c), 'kartu tanpa kunci/pembahasan');
-    for (const s of [A, B]) {
-      assert.ok(!s.net.rx.includes('Ibu Rina|Rina'), 'jawaban lain tidak terkirim ke siswa');
-      assert.ok(!s.net.rx.includes(kb.qs[0].e), 'pembahasan tidak terkirim sebelum diperiksa');
-    }
+    for (const c of stCards.cards) assert.equal(c.tp, 'pg', 'semua kartu pilihan ganda');
+    for (const s of [A, B]) assert.ok(!s.net.rx.includes(kb.qs[0].e), 'pembahasan tidak terkirim sebelum diperiksa');
     assert.equal(await A.page.evaluate(() => JSON.stringify(window.__kc.rv)), '{}', 'reveal masih kosong');
 
     // Budi: semua benar. Sari: 2 benar, 3 salah. Tono: hanya 1 kartu lalu menutup HP.
     await A.page.click('.kcard.closed[aria-label="Buka kartu SIAPA"]');
     await A.page.waitForSelector('.kcard.open');
     await shot(A, 'siswa-kartu-buka');
-    await A.page.fill('.kcard.open .kshort input', 'bu rina.');
-    await A.page.click('.kcard.open .kshort button');
+    assert.equal(await A.page.locator('.kcard.open .kopt').count(), 4, 'kartu berisi 4 pilihan A–D');
+    assert.equal(await A.page.locator('.kcard.open input, .kcard.open textarea').count(), 0, 'tidak ada isian');
+    await A.page.locator('.kcard.open .kopt', { hasText: kb.qs[0].o[kb.qs[0].k] }).click();
+    await A.page.waitForSelector('.kcard.done:has-text("SIAPA")');
     for (const q of kb.qs.slice(1)) await answerCard(A, q, true);
     for (const [i, q] of kb.qs.entries()) await answerCard(B, q, i < 2);
     await answerCard(C, kb.qs[1], true);
     // Jawaban tidak bisa dikirim dua kali (aturan database)
     const dup = await A.page.evaluate(async (p) => {
       const { getDatabase, ref, set } = await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js');
-      try { await set(ref(getDatabase(), `kc/${p}/answers/r0/${window.__kc.uid}/0`), { v: 'Bu Rina', t: 1 }); return 'boleh'; } catch (e) { return e.message; }
+      try { await set(ref(getDatabase(), `kc/${p}/answers/r0/${window.__kc.uid}/0`), { v: 1, t: 1 }); return 'boleh'; } catch (e) { return e.message; }
     }, pin);
     assert.match(dup, /permission/i, 'jawaban kedua ditolak');
     await C.ctx.close();
@@ -355,14 +350,14 @@ try {
     for (const [j, q] of [['siapa', 'Siapa teman Rani?'], ['apa', 'Apa yang dimainkan?'], ['dimana', 'Di mana mereka bermain?'], ['mengapa', 'Mengapa mereka bermain layang-layang?'], ['bagaimana', 'Bagaimana cara mereka bermain?']]) {
       Object.assign(base, { [`${j}_pertanyaan`]: q, [`${j}_tipe`]: 'pg', [`${j}_a`]: 'Pilihan 1 ' + j, [`${j}_b`]: 'Pilihan 2', [`${j}_c`]: 'Pilihan 3', [`${j}_d`]: 'Pilihan 4', [`${j}_kunci`]: 'a', [`${j}_pembahasan`]: 'Lihat cerita.' });
     }
-    base.siapa_tipe = 'singkat'; base.siapa_kunci = 'Tika';
-    const csv = [head.join(';'), row({ ...base, id: 'C100', judul: 'Layang-layang' }), row({ ...base, id: 'C002', judul: 'Pasar Pagi (revisi)' }), row({ ...base, id: 'C101', judul: '', kelas: 9 })].join('\r\n');
+    const csv = [head.join(';'), row({ ...base, id: 'C100', judul: 'Layang-layang' }), row({ ...base, id: 'C002', judul: 'Pasar Pagi (revisi)' }), row({ ...base, id: 'C101', judul: '', kelas: 9 }), row({ ...base, id: 'C102', judul: 'Isian', siapa_kunci: 'Tika' })].join('\r\n');
     await G.page.setInputFiles('#csvIn', { name: 'impor.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await G.page.waitForSelector('#ov.on [data-act=doImport]');
     const ovTxt = await G.page.textContent('#ov');
     assert.match(ovTxt, /2 cerita siap diimpor/);
     assert.match(ovTxt, /1 memperbarui/);
     assert.match(ovTxt, /Baris 4: judul kosong/);
+    assert.match(ovTxt, /Baris 5: kunci SIAPA harus A, B, C, atau D/);
     await G.page.click('[data-act=doImport]');
     await G.page.waitForFunction((n) => document.querySelectorAll('.scard').length === n, CONTOH.length + 1);
     assert.ok(await G.page.locator('.scard', { hasText: 'Pasar Pagi (revisi)' }).count());
@@ -371,11 +366,16 @@ try {
     await G.page.locator('.scard', { hasText: 'Layang-layang' }).locator('[data-act=editStory]').click();
     await G.page.waitForSelector('#edForm');
     await G.page.fill('#edForm [name=judul]', 'Layang-layang Rani');
-    await G.page.check('#edForm [name=tp1][value=s]');
-    await G.page.fill('#edForm [name=ks1]', 'Layang-layang');
+    assert.equal(await G.page.locator('#edForm [name^=tp], #edForm [name^=ks], #edForm [name^=alt]').count(), 0, 'editor tanpa jawaban isian');
+    await G.page.fill('#edForm [name=o1_2]', 'Layang-layang');
+    await G.page.check('#edForm [name=k1][value="2"]');
     await shot(G, 'guru-editor');
     await G.page.click('#edForm button[type=submit]');
     await G.page.waitForSelector('.scard:has-text("Layang-layang Rani")');
+    const ed = (await fsList('stories')).find((d) => d.fields.judul.stringValue === 'Layang-layang Rani').fields.qs.arrayValue.values[1].mapValue.fields;
+    assert.equal(ed.k.integerValue, '2');
+    assert.equal(ed.o.arrayValue.values[2].stringValue, 'Layang-layang');
+    assert.equal(ed.tp.stringValue, 'pg');
     // Validasi: pilihan kosong ditolak
     await G.page.click('[data-act=newStory]');
     await G.page.fill('#edForm [name=judul]', 'Tes');

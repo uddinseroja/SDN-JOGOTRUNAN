@@ -278,7 +278,7 @@
                 ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('kc/' + $pin + '/players/' + $uid).exists() && root.child('kc/' + $pin + '/state/ph').val() === 'cards' && $r === 'r' + root.child('kc/' + $pin + '/state/r').val() && now <= root.child('kc/' + $pin + '/state/end').val() + 3000",
                 ".validate": "$i.matches(/^[0-4]$/) && newData.hasChildren(['v', 't'])",
                 "v": {
-                  ".validate": "(newData.isNumber() && newData.val() >= 0 && newData.val() <= 3) || (newData.isString() && newData.val().length <= 60)"
+                  ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 1 || newData.val() === 2 || newData.val() === 3)"
                 },
                 "t": {
                   ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= root.child('kc/' + $pin + '/state/end').val() - root.child('kc/' + $pin + '/state/start').val() + 3000 && newData.val() >= now - root.child('kc/' + $pin + '/state/start').val() - 5000"

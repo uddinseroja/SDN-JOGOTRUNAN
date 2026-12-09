@@ -133,7 +133,7 @@ const V = {
 ${all ? '<div class="card center done-msg"><div class="big">🧠</div><p>Hebat! Tunggu teman-teman selesai, lalu lihat hasilnya.</p></div>' : '<p class="hint">Ketuk kartu untuk membukanya. Jawaban yang sudah dikirim tidak bisa diubah.</p>'}
 <div class="cards${S.dealt === st.r ? '' : ' deal'}">${cards}</div>`;
     },
-    mount: () => { S.dealt = S.st.r; const inp = document.querySelector('.kcard.open input'); if (inp) inp.focus({ preventScroll: true }); },
+    mount: () => { S.dealt = S.st.r; },
     upd: () => {
       setRing('rg', S.st.end - now(), S.st.end - S.st.start);
       const el = $('#donec');
@@ -186,15 +186,13 @@ function card(c, i, ans, wide) {
   const j = JENIS.find((x) => x.id === c.j) || JENIS[i];
   const sending = S.sending[i];
   if (ans != null) {
-    const txt = ans === '?' ? 'Sudah dijawab sebelumnya' : c.tp === 'pg' ? `${'ABCD'[ans]}. ${c.o[ans]}` : ans;
+    const txt = ans === '?' ? 'Sudah dijawab sebelumnya' : `${'ABCD'[ans]}. ${c.o[ans]}`;
     return `<div class="kcard done${wide ? ' wide' : ''}" style="--c:${j.c}"><div class="kface"><span class="kemo">${j.emo}</span><b>${j.label}</b><small>${sending ? '⏳ Mengirim…' : '✅ Terkirim'}</small><em>${esc(txt)}</em></div></div>`;
   }
   if (S.open !== i) {
     return `<button class="kcard closed${wide ? ' wide' : ''}" style="--c:${j.c};--i:${i}" data-act="open" data-i="${i}" aria-label="Buka kartu ${j.label}"><div class="kface"><span class="kemo">${j.emo}</span><b>${j.label}</b><small>Ketuk untuk membuka</small></div></button>`;
   }
-  const body = c.tp === 'pg'
-    ? `<div class="kopts">${c.o.map((o, k) => `<button class="kopt o${k}" data-act="ans" data-i="${i}" data-v="${k}"><b>${'ABCD'[k]}</b><span>${esc(o)}</span></button>`).join('')}</div>`
-    : `<form class="kshort" data-i="${i}"><input maxlength="60" placeholder="Tulis jawaban singkat" aria-label="Jawaban" required><button class="btn pri" type="submit">Kirim</button></form>`;
+  const body = `<div class="kopts">${(c.o || []).map((o, k) => `<button class="kopt o${k}" data-act="ans" data-i="${i}" data-v="${k}"><b>${'ABCD'[k]}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
   return `<div class="kcard open" style="--c:${j.c}"><div class="kback"><div class="ktag">${j.emo} ${j.label}</div><p class="kq">${esc(c.q)}</p>${body}</div></div>`;
 }
 
@@ -202,7 +200,7 @@ function review(rv, rs) {
   return (rv.cards || []).map((c, i) => {
     const j = JENIS.find((x) => x.id === c.j) || JENIS[i];
     const a = (rs.a || {})[i];
-    const mine = !a || a.v == null ? 'Tidak menjawab' : c.tp === 'pg' ? `${'ABCD'[a.v]}. ${c.o?.[a.v] ?? ''}` : a.v;
+    const mine = !a || a.v == null ? 'Tidak menjawab' : `${'ABCD'[a.v]}. ${c.o?.[a.v] ?? ''}`;
     return `<div class="rv ${a && a.ok ? 'ok' : 'no'}" style="--c:${j.c}"><div class="rvt">${j.emo} ${j.label} <span>${a && a.ok ? `✅ +${a.pts}` : '❌'}</span></div><p class="rq">${esc(c.q)}</p><p>Jawabanmu: <b>${esc(mine)}</b></p><p>🔑 Kunci: <b>${esc(c.k)}</b></p>${c.e ? `<p class="bahas">💡 ${esc(c.e)}</p>` : ''}</div>`;
   }).join('');
 }
@@ -387,11 +385,6 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('submit', (e) => {
   if (e.target.id === 'joinForm') return join(e);
-  if (e.target.classList.contains('kshort')) {
-    e.preventDefault();
-    const v = cleanName(e.target.querySelector('input').value).slice(0, 60);
-    if (v) answer(+e.target.dataset.i, v);
-  }
 });
 
 // ---------------------------------------------------------------- jam

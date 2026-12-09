@@ -18,9 +18,12 @@ service cloud.firestore {
       return v is string && v.size() >= min && v.size() <= max;
     }
     function validQ(q, jenis) {
-      return q is map && q.j == jenis && str(q.q, 1, 300) && str(q.e, 0, 600)
-        && ((q.tp == 'pg' && q.o is list && q.o.size() == 4 && q.k is int && q.k >= 0 && q.k <= 3)
-          || (q.tp == 's' && str(q.k, 1, 60) && str(q.alt, 0, 300)));
+      // Semua soal pilihan ganda A–D: 4 pilihan teks tidak kosong, kunci = indeks 0–3.
+      let o = q.o;
+      return q is map && q.j == jenis && q.tp == 'pg' && str(q.q, 1, 300) && str(q.e, 0, 600)
+        && o is list && o.size() == 4 && !o.hasAny([''])
+        && o[0] is string && o[1] is string && o[2] is string && o[3] is string
+        && q.k is int && q.k >= 0 && q.k <= 3;
     }
     function validStory(d) {
       return d.keys().hasAll(['owner', 'kode', 'judul', 'kategori', 'kelas', 'tingkat', 'isi', 'ilu', 'durasi', 'qs', 'updatedAt'])

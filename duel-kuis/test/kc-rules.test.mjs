@@ -99,10 +99,11 @@ await t('jawaban: hanya saat kartu dibuka, babak yang aktif, sekali saja, waktu 
   await no(ans(A, 1, 1, 1000, 'r1'), 'babak yang belum aktif');
   await no(ans(A, 5, 1), 'kartu ke-6');
   await no(ans(A, 1, 7), 'pilihan di luar A–D');
-  await no(ans(A, 1, 'x'.repeat(61)), 'jawaban singkat terlalu panjang');
+  await no(ans(A, 1, 'Bu Rina'), 'jawaban isian (teks) — hanya pilihan A–D');
+  await no(ans(A, 1, 1.5), 'pilihan bukan bilangan bulat');
   await no(ans(A, 1, 1, 999999), 'waktu jawab melebihi batas');
   await no(set(A.r(`kc/${PIN}/answers/r0/${B.uid}/0`), { v: 1, t: 1000 }), 'menjawab atas nama siswa lain');
-  await ok(ans(A, 1, 'Bu Rina', 2500), 'jawaban singkat');
+  await ok(ans(A, 1, 3, 2500), 'jawaban pilihan D');
   await ok(update(G.r(`kc/${PIN}`), { state: { ph: 'cards', r: 0, start: now - 70000, end: now - 5000 } }), 'waktu habis');
   await no(ans(B, 0, 1, 60000), 'menjawab setelah waktu habis');
   await ok(set(A.r(`kc/${PIN}/players/${A.uid}/online`), true), 'pemain lama boleh tersambung lagi');
@@ -150,6 +151,8 @@ await t('bank cerita: hanya guru pemiliknya, data harus valid', async () => {
   const ref1 = await ok(addDoc(collection(G.fs, 'stories'), story(G.uid)), 'guru menambah cerita');
   await no(addDoc(collection(G.fs, 'stories'), story(G2.uid)), 'menambah cerita atas nama guru lain');
   await no(addDoc(collection(G.fs, 'stories'), story(G.uid, { kategori: 11 })), 'kategori 11');
+  await no(addDoc(collection(G.fs, 'stories'), story(G.uid, { qs: [{ j: 'siapa', q: 'Siapa?', tp: 's', k: 'Bu Rina', alt: '', e: '' }, ...CONTOH[0].qs.slice(1)] })), 'soal isian (bukan pilihan ganda)');
+  await no(addDoc(collection(G.fs, 'stories'), story(G.uid, { qs: [{ ...CONTOH[0].qs[0], o: ['A', 'B', '', 'D'] }, ...CONTOH[0].qs.slice(1)] })), 'pilihan kosong');
   await no(addDoc(collection(G.fs, 'stories'), story(G.uid, { qs: CONTOH[0].qs.slice(0, 4) })), 'hanya 4 kartu');
   await no(addDoc(collection(G.fs, 'stories'), story(G.uid, { qs: [CONTOH[0].qs[1], CONTOH[0].qs[0], ...CONTOH[0].qs.slice(2)] })), 'urutan kartu salah');
   await no(addDoc(collection(G.fs, 'stories'), story(G.uid, { img: 'x'.repeat(300001) })), 'gambar terlalu besar');

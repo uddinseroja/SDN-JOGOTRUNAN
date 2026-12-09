@@ -202,9 +202,6 @@ form.card .btn { margin-top: 6px; }
 .kopt.o1 { background: #3b82f6; }
 .kopt.o2 { background: #f59e0b; }
 .kopt.o3 { background: #16a34a; }
-.kshort { display: flex; gap: 8px; }
-.kshort input { margin: 0 !important; }
-.kshort .btn { width: auto; flex: none; }
 .done-msg { animation: pop .3s; }
 
 /* ---------- hasil & pembahasan ---------- */

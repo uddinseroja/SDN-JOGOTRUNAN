@@ -1,20 +1,19 @@
 // Contoh bank cerita Kartu Cerita 5W1H. Hanya dimuat oleh panel guru (berisi kunci jawaban),
 // lalu disalin ke bank cerita milik guru saat pertama kali masuk.
 //
-// Format pertanyaan: [jenis, pertanyaan, pilihan, kunci, jawabanLain, pembahasan]
-//   - Pilihan ganda : pilihan = 4 teks, kunci = indeks jawaban benar (0 = A … 3 = D)
-//   - Jawaban singkat: pilihan = null, kunci = teks jawaban, jawabanLain = "a|b|c" (boleh kosong)
+// Semua pertanyaan pilihan ganda A–D.
+// Format pertanyaan: [jenis, pertanyaan, 4 pilihan, kunci (indeks jawaban benar: 0 = A … 3 = D), '', pembahasan]
 
 const S = (kode, judul, kategori, kelas, tingkat, durasi, ilu, isi, qs) => ({
   kode, judul, kategori, kelas, tingkat, durasi, ilu, isi,
-  qs: qs.map(([j, q, o, k, alt, e]) => (o ? { j, q, tp: 'pg', o, k, e } : { j, q, tp: 's', k, alt: alt || '', e })),
+  qs: qs.map(([j, q, o, k, , e]) => ({ j, q, tp: 'pg', o, k, e })),
 });
 
 export const CONTOH = [
   S('C001', 'Kerja Bakti di Sekolah', 2, 5, 'mudah', 60, '🏫🧹🌷',
     'Pada hari Jumat pagi, siswa kelas lima SD Harapan Bangsa melaksanakan kerja bakti. Kegiatan dipimpin oleh Bu Rina, wali kelas mereka. Para siswa membersihkan halaman sekolah, menyapu ruang kelas, dan menanam bunga di taman. Mereka melakukan kegiatan tersebut karena lingkungan sekolah mulai terlihat kotor. Dengan bekerja sama, seluruh pekerjaan selesai sebelum jam pelajaran dimulai. Setelah selesai, halaman sekolah menjadi bersih dan indah.',
     [
-      ['siapa', 'Siapa yang memimpin kegiatan kerja bakti?', null, 'Bu Rina', 'Ibu Rina|Rina', 'Kegiatan kerja bakti dipimpin oleh Bu Rina, wali kelas lima.'],
+      ['siapa', 'Siapa yang memimpin kegiatan kerja bakti?', ['Kepala sekolah', 'Bu Rina', 'Pak Budi', 'Ketua kelas'], 1, '', 'Kegiatan kerja bakti dipimpin oleh Bu Rina, wali kelas lima.'],
       ['apa', 'Apa kegiatan yang dilakukan siswa kelas lima?', ['Kerja bakti membersihkan sekolah', 'Lomba menanam pohon', 'Upacara bendera', 'Belajar di perpustakaan'], 0, '', 'Siswa kelas lima melaksanakan kerja bakti: membersihkan halaman, menyapu kelas, dan menanam bunga.'],
       ['dimana', 'Di mana kegiatan kerja bakti dilaksanakan?', ['Di taman kota', 'Di SD Harapan Bangsa', 'Di rumah Bu Rina', 'Di lapangan desa'], 1, '', 'Kerja bakti dilaksanakan di sekolah mereka, yaitu SD Harapan Bangsa.'],
       ['mengapa', 'Mengapa siswa melakukan kerja bakti?', ['Karena akan ada lomba kebersihan', 'Karena disuruh kepala sekolah', 'Karena lingkungan sekolah mulai terlihat kotor', 'Karena hari itu libur'], 2, '', 'Cerita menyebutkan mereka bekerja bakti karena lingkungan sekolah mulai terlihat kotor.'],
@@ -34,7 +33,7 @@ export const CONTOH = [
   S('C003', 'Pensil Warna untuk Sinta', 3, 2, 'mudah', 45, '🖍️👭🎨',
     'Pada pelajaran menggambar, Sinta terlihat sedih. Pensil warnanya tertinggal di rumah. Dodi, teman sebangkunya, melihat Sinta hanya diam. Dodi lalu meletakkan kotak pensil warnanya di tengah meja. "Kita pakai bersama, ya," kata Dodi sambil tersenyum. Sinta pun menggambar pemandangan gunung dan sawah. Bu Guru memuji gambar mereka berdua. Sejak hari itu, Sinta dan Dodi semakin akrab.',
     [
-      ['siapa', 'Siapa yang meminjamkan pensil warna kepada Sinta?', null, 'Dodi', '', 'Dodi, teman sebangku Sinta, meminjamkan pensil warnanya.'],
+      ['siapa', 'Siapa yang meminjamkan pensil warna kepada Sinta?', ['Bu Guru', 'Kakak Sinta', 'Dodi', 'Rina'], 2, '', 'Dodi, teman sebangku Sinta, meminjamkan pensil warnanya.'],
       ['apa', 'Apa yang digambar Sinta?', ['Pemandangan pantai', 'Pemandangan gunung dan sawah', 'Rumah dan taman', 'Bunga matahari'], 1, '', 'Sinta menggambar pemandangan gunung dan sawah.'],
       ['dimana', 'Di mana peristiwa dalam cerita terjadi?', ['Di rumah Sinta', 'Di kelas saat pelajaran menggambar', 'Di perpustakaan', 'Di taman bermain'], 1, '', 'Peristiwa terjadi di kelas, saat pelajaran menggambar.'],
       ['mengapa', 'Mengapa Sinta terlihat sedih?', ['Gambarnya jelek', 'Pensil warnanya tertinggal di rumah', 'Ia bertengkar dengan Dodi', 'Ia sedang sakit'], 1, '', 'Sinta sedih karena pensil warnanya tertinggal di rumah.'],
@@ -55,7 +54,7 @@ export const CONTOH = [
     'Saat liburan, Arif berkunjung ke rumah Nenek di Pekalongan. Nenek adalah seorang pembatik. Di teras rumah, Nenek mengajari Arif membatik. Mula-mula kain diberi pola dengan pensil. Lalu, Nenek mengisi canting dengan malam yang sudah dipanaskan dan menorehkannya mengikuti pola. "Pelan-pelan saja, supaya malamnya tidak menetes," pesan Nenek. Setelah itu, kain dicelup ke pewarna. Nenek bercerita bahwa batik diakui UNESCO sebagai warisan budaya dunia pada 2 Oktober 2009. Karena itu, setiap 2 Oktober diperingati sebagai Hari Batik Nasional.',
     [
       ['siapa', 'Siapa yang mengajari Arif membatik?', ['Ibu', 'Nenek', 'Guru seni', 'Kakek'], 1, '', 'Nenek, seorang pembatik, mengajari Arif membatik.'],
-      ['apa', 'Apa nama alat yang dipakai untuk menorehkan malam pada kain?', null, 'Canting', '', 'Nenek mengisi canting dengan malam yang sudah dipanaskan.'],
+      ['apa', 'Apa nama alat yang dipakai untuk menorehkan malam pada kain?', ['Kuas', 'Canting', 'Pensil', 'Jarum'], 1, '', 'Nenek mengisi canting dengan malam yang sudah dipanaskan.'],
       ['dimana', 'Di mana rumah Nenek?', ['Di Solo', 'Di Pekalongan', 'Di Yogyakarta', 'Di Cirebon'], 1, '', 'Arif berkunjung ke rumah Nenek di Pekalongan.'],
       ['mengapa', 'Mengapa setiap 2 Oktober diperingati sebagai Hari Batik Nasional?', ['Karena hari itu Nenek berulang tahun', 'Karena batik diakui UNESCO sebagai warisan budaya dunia pada tanggal itu', 'Karena hari itu awal liburan sekolah', 'Karena batik pertama kali dibuat pada tanggal itu'], 1, '', 'Batik diakui UNESCO sebagai warisan budaya dunia pada 2 Oktober 2009.'],
       ['bagaimana', 'Bagaimana pesan Nenek saat menorehkan malam?', ['Cepat-cepat supaya selesai', 'Pelan-pelan supaya malamnya tidak menetes', 'Memakai malam sebanyak-banyaknya', 'Menunggu malam dingin dulu'], 1, '', 'Nenek berpesan agar pelan-pelan supaya malamnya tidak menetes.'],
@@ -75,7 +74,7 @@ export const CONTOH = [
     'Dika menemukan seekor ulat hijau di daun jeruk di kebun belakang rumahnya. Ia ingin tahu ulat itu akan menjadi apa. Bersama Ayah, Dika memindahkan ulat ke dalam toples berlubang dan memberinya daun jeruk setiap hari. Ulat itu makan dengan lahap dan tubuhnya makin besar. Seminggu kemudian, ulat menggantung dan membungkus dirinya menjadi kepompong. Dika menunggu dengan sabar. Dua minggu kemudian, kepompong terbuka dan keluarlah kupu-kupu bersayap kuning hitam. Dika dan Ayah lalu melepaskan kupu-kupu itu di kebun agar bisa hidup bebas.',
     [
       ['siapa', 'Siapa yang membantu Dika memelihara ulat?', ['Ibu', 'Kakak', 'Ayah', 'Teman sekelas'], 2, '', 'Dika memelihara ulat bersama Ayah.'],
-      ['apa', 'Apa makanan yang diberikan Dika kepada ulat setiap hari?', null, 'Daun jeruk', 'daun pohon jeruk', 'Dika memberi ulat daun jeruk setiap hari.'],
+      ['apa', 'Apa makanan yang diberikan Dika kepada ulat setiap hari?', ['Daun jeruk', 'Daun pisang', 'Buah apel', 'Rumput'], 0, '', 'Dika memberi ulat daun jeruk setiap hari.'],
       ['dimana', 'Di mana Dika pertama kali menemukan ulat?', ['Di kebun sekolah', 'Di daun jeruk di kebun belakang rumah', 'Di taman kota', 'Di dalam rumah'], 1, '', 'Ulat ditemukan di daun jeruk di kebun belakang rumah Dika.'],
       ['mengapa', 'Mengapa Dika dan Ayah melepaskan kupu-kupu di kebun?', ['Karena kupu-kupu itu nakal', 'Agar kupu-kupu bisa hidup bebas', 'Karena toplesnya rusak', 'Karena disuruh guru'], 1, '', 'Kupu-kupu dilepaskan agar bisa hidup bebas.'],
       ['bagaimana', 'Bagaimana urutan perubahan ulat dalam cerita?', ['Ulat → kepompong → kupu-kupu', 'Kepompong → ulat → kupu-kupu', 'Telur → kupu-kupu → ulat', 'Ulat → kupu-kupu → kepompong'], 0, '', 'Ulat membungkus diri menjadi kepompong, lalu keluar sebagai kupu-kupu.'],
@@ -115,7 +114,7 @@ export const CONTOH = [
     'Si Kancil ingin menyeberangi sungai untuk mencari buah timun di seberang. Sayangnya, di sungai itu banyak buaya yang lapar. Kancil pun mendapat akal. "Hai, Buaya! Raja hutan menyuruhku menghitung jumlah kalian. Berbarislah dari tepi sini sampai seberang," seru Kancil. Para buaya percaya dan segera berbaris. Kancil melompat dari punggung buaya yang satu ke punggung buaya berikutnya sambil berhitung, "Satu, dua, tiga…" Sesampainya di seberang, Kancil tertawa. "Terima kasih, Buaya! Aku sebenarnya hanya ingin menyeberang." Para buaya pun kesal karena tertipu.',
     [
       ['siapa', 'Siapa yang ingin menyeberangi sungai?', ['Si Buaya', 'Si Kancil', 'Raja hutan', 'Si Kerbau'], 1, '', 'Si Kancil ingin menyeberangi sungai.'],
-      ['apa', 'Apa yang ingin dicari Kancil di seberang sungai?', null, 'Buah timun', 'timun|mentimun|buah mentimun', 'Kancil ingin mencari buah timun di seberang sungai.'],
+      ['apa', 'Apa yang ingin dicari Kancil di seberang sungai?', ['Ikan segar', 'Air minum', 'Rumah baru', 'Buah timun'], 3, '', 'Kancil ingin mencari buah timun di seberang sungai.'],
       ['dimana', 'Di mana para buaya berbaris?', ['Di hutan', 'Di sungai, dari tepi sampai seberang', 'Di kebun timun', 'Di danau'], 1, '', 'Para buaya berbaris di sungai, dari tepi sampai seberang.'],
       ['mengapa', 'Mengapa para buaya mau berbaris?', ['Karena ingin bermain', 'Karena percaya Kancil disuruh raja hutan menghitung mereka', 'Karena ingin memakan Kancil', 'Karena takut kepada Kancil'], 1, '', 'Para buaya percaya bahwa Kancil disuruh raja hutan menghitung mereka.'],
       ['bagaimana', 'Bagaimana cara Kancil menyeberangi sungai?', ['Berenang', 'Melompat dari punggung buaya yang satu ke yang lain', 'Naik perahu', 'Lewat jembatan'], 1, '', 'Kancil melompat dari punggung buaya yang satu ke punggung buaya berikutnya.'],

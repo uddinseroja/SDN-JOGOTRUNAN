@@ -48,7 +48,8 @@ Versi langsung: <https://go-pintar.web.app/cerita> dan <https://go-pintar.web.ap
    60, 90, atau 120 detik (atau mengikuti durasi tiap cerita). Pertanyaan belum dikirim ke HP siswa selama membaca.
 4. **Cerita menghilang** (animasi), lalu muncul **5 kartu**: SIAPA, APA, DI MANA, MENGAPA, BAGAIMANA. Kartu
    dibuka satu per satu dengan animasi balik kartu.
-5. Jawaban berupa **pilihan ganda A–D** atau **jawaban singkat**, dikirim **sekali** dan tidak bisa diubah.
+5. Semua jawaban berupa **pilihan ganda A–D** (urutan pilihan diacak di setiap permainan), dikirim **sekali**
+   dan tidak bisa diubah.
 6. Kartu ditutup otomatis saat semua siswa yang online selesai, atau saat waktu menjawab habis (60–180 detik
    untuk 5 kartu, diatur guru). Guru juga bisa menutupnya lebih awal.
 7. **Hasil per cerita**: jumlah benar, poin, peringkat sementara, kunci jawaban, dan pembahasan. Ada efek
@@ -63,8 +64,8 @@ Versi langsung: <https://go-pintar.web.app/cerita> dan <https://go-pintar.web.ap
   pantauan siswa (siapa yang online dan kartu mana yang sudah dijawab), statistik persentase benar per kartu,
   papan peringkat, tombol **Akhiri permainan** kapan saja.
 - 📚 **Bank Cerita**: tambah, edit, hapus, lihat. Isian: ID, judul, kategori (10 kategori), kelas 1–6, tingkat
-  (mudah/sedang/sulit), durasi membaca, ilustrasi (emoji dan/atau gambar), isi cerita, 5 pertanyaan 5W1H,
-  kunci, jawaban lain yang juga benar (untuk jawaban singkat), dan pembahasan. **Impor/ekspor CSV** dan
+  (mudah/sedang/sulit), durasi membaca, ilustrasi (emoji dan/atau gambar), isi cerita, 5 pertanyaan 5W1H
+  pilihan ganda (pilihan A–D), kunci, dan pembahasan. **Impor/ekspor CSV** dan
   **template CSV**. Saat pertama login, **12 contoh cerita** otomatis ditambahkan, termasuk
   **"Kerja Bakti di Sekolah"**.
 - 📊 **Hasil**: arsip 30 permainan terakhir. Detail jawaban tiap siswa per kartu, **unduh Excel** (lembar Hasil,
@@ -144,7 +145,7 @@ kc/
     inv/{kodeRahasia}: true       ← mode undangan: kode di tautan WhatsApp (tidak bisa dibaca siswa)
     tick/{uidSiswa}: "kodeRahasia" ← tiket masuk siswa (harus cocok dengan inv; tidak bisa dibaca siapa pun)
     answers/r0/{uidSiswa}/{0..4}/ ← jawaban (hanya guru yang bisa membaca)
-      v: 2 | "Bu Rina"            ← indeks pilihan (0–3) atau teks jawaban singkat
+      v: 2                        ← indeks pilihan yang dipilih (0–3 = A–D sesuai urutan di HP siswa)
       t: 8450                     ← milidetik sejak kartu dibuka
     reveal/r0/                    ← kunci + pembahasan, ditulis guru SETELAH jawaban diperiksa
       judul, cards: [ { j, q, tp, o, k: "teks kunci", e: "pembahasan" }, … ]
@@ -163,9 +164,8 @@ stories/{id}              ← bank cerita
   kode: "C001"            ← ID cerita (unik per guru)
   judul, isi (≤ 6000 huruf), ilu (emoji), img (gambar data URL JPEG ≤ ±200 KB, opsional)
   kategori: 1–10, kelas: 1–6, tingkat: "mudah" | "sedang" | "sulit", durasi: 15–300 (detik)
-  qs: [ 5 pertanyaan berurutan siapa, apa, dimana, mengapa, bagaimana ]
-        pilihan ganda : { j, q, tp: "pg", o: [A, B, C, D], k: 0–3, e: "pembahasan" }
-        jawaban singkat: { j, q, tp: "s", k: "kunci", alt: "jawaban|lain", e: "pembahasan" }
+  qs: [ 5 pertanyaan pilihan ganda berurutan siapa, apa, dimana, mengapa, bagaimana ]
+        { j: "siapa", q: "pertanyaan", tp: "pg", o: [A, B, C, D], k: 0–3 (kunci), e: "pembahasan" }
   updatedAt
 results/{id}              ← arsip hasil permainan
   owner, pin, title, startedAt, endedAt, readSec, ansSec
@@ -251,9 +251,8 @@ gratis untuk proyek baru.
 4. (Opsional) Tambah cerita sendiri:
    - **➕ Tambah Cerita** → isi ID (otomatis), judul, kategori, kelas, tingkat, durasi membaca, emoji
      ilustrasi atau gambar, dan isi cerita.
-   - Isi 5 kartu: pertanyaan, tipe (pilihan ganda atau jawaban singkat), kunci, dan pembahasan. Untuk pilihan
-     ganda, klik huruf A–D di depan pilihan yang benar. Untuk jawaban singkat, isi juga jawaban lain yang
-     dianggap benar, dipisah tanda `|` (contoh: `Bu Rina|Ibu Rina|Rina`).
+   - Isi 5 kartu pilihan ganda: pertanyaan, 4 pilihan A–D, dan pembahasan. Klik huruf A–D di depan pilihan
+     yang benar untuk menandai kuncinya. Urutan pilihan diacak otomatis di HP siswa.
    - **💾 Simpan Cerita**.
    - Untuk banyak cerita sekaligus: **📄 Template CSV** → isi di Excel/Google Sheets → simpan sebagai CSV →
      **⬆️ Impor CSV** → periksa ringkasan → **Impor**. Cerita dengan ID yang sama akan diperbarui.
@@ -310,8 +309,8 @@ gratis untuk proyek baru.
 3. Tunggu di ruang tunggu sampai guru menekan Mulai.
 4. **Baca cerita** dengan teliti sampai hitung mundur habis. Ingat **siapa** tokohnya, **apa** yang terjadi,
    **di mana**, **mengapa**, dan **bagaimana**.
-5. Cerita hilang dan muncul **5 kartu**. Ketuk kartu untuk membukanya, lalu pilih A–D atau ketik jawaban singkat
-   dan tekan **Kirim**. **Jawaban tidak bisa diubah**, jadi pikirkan dulu.
+5. Cerita hilang dan muncul **5 kartu**. Ketuk kartu untuk membukanya, lalu ketuk salah satu pilihan **A, B, C,
+   atau D**. **Jawaban langsung terkirim dan tidak bisa diubah**, jadi pikirkan dulu.
 6. Makin cepat dan tepat, makin besar poinmu.
 7. Lihat hasil: jawaban benar ✅/salah ❌, kunci, dan pembahasan.
 8. Di akhir permainan, lihat podium, peringkat, nilai, dan pembahasan semua cerita.
@@ -328,9 +327,7 @@ Jika HP mati atau internet putus, buka lagi `/cerita` di HP yang sama. Kamu lang
 - **Waktu penyelesaian** = jumlah waktu sampai kartu terakhir dijawab di tiap cerita (jika tidak menjawab semua
   kartu, dihitung waktu penuh).
 - **Peringkat**: skor tertinggi; jika sama, waktu tercepat.
-- **Jawaban singkat** dinilai benar jika sama dengan kunci atau salah satu "jawaban lain", dengan mengabaikan
-  huruf besar/kecil, tanda baca, kata awalan seperti "di", "karena", "dengan", dan salah ketik kecil
-  (contoh: kunci "Bu Rina" menerima "bu rina", "Bu Rina.", "Bu Rna").
+- Karena urutan pilihan diacak, jawaban diperiksa berdasarkan isi pilihan yang dipilih siswa, bukan hurufnya.
 
 ---
 
@@ -350,13 +347,11 @@ tab. Satu baris = satu cerita. Kolom:
 | `ilustrasi` | Emoji, misalnya `🏫🧹🌷` |
 | `isi` | Isi cerita |
 | `siapa_pertanyaan` … `bagaimana_pertanyaan` | Pertanyaan tiap kartu |
-| `…_tipe` | `pg` (pilihan ganda) atau `singkat` |
-| `…_a`, `…_b`, `…_c`, `…_d` | Pilihan (untuk `pg`) |
-| `…_kunci` | `A`/`B`/`C`/`D` untuk `pg`, atau teks jawaban untuk `singkat` |
-| `…_jawaban_lain` | Jawaban lain yang juga benar untuk `singkat`, dipisah `|` |
+| `…_a`, `…_b`, `…_c`, `…_d` | Empat pilihan jawaban (wajib, tidak boleh sama) |
+| `…_kunci` | Huruf jawaban benar: `A`, `B`, `C`, atau `D` |
 | `…_pembahasan` | Penjelasan jawaban |
 
-Awalan `…` adalah `siapa`, `apa`, `dimana`, `mengapa`, `bagaimana` (total 53 kolom). Baris yang salah dilewati
+Awalan `…` adalah `siapa`, `apa`, `dimana`, `mengapa`, `bagaimana` (total 43 kolom; semua soal pilihan ganda). Baris yang salah dilewati
 dan dilaporkan nomor barisnya. Gambar tidak ikut CSV; tambahkan lewat tombol ✏️ Edit.
 
 ---
