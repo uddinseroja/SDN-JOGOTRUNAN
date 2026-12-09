@@ -3,7 +3,7 @@
 **Go Pintar** adalah duel kuis cepat untuk siswa SD. **2–10 pemain per room**, 5 soal, 15 detik per soal.
 Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Database + Hosting + login anonim).
 
-**Versi langsung:** <https://go-pintar.web.app> (proyek Firebase "Go Pintar", ID `duel-kuis-jogotrunan`, database di
+**Versi langsung:** <https://go-pintar.web.app> (landing) · game di <https://go-pintar.web.app/main> (proyek Firebase "Go Pintar", ID `duel-kuis-jogotrunan`, database di
 `asia-southeast1`). Alamat lama `duel-kuis-jogotrunan.web.app` dialihkan otomatis (301) ke alamat baru.
 
 - **⚔️ Cari Lawan Acak**: pemain digabung ke room publik yang masih menunggu. Duel mulai otomatis saat room
@@ -17,14 +17,27 @@ Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Databa
 
 | File | Fungsi |
 |---|---|
-| `public/index.html` | Aplikasi siap pakai: **satu file terminifikasi ±46 KB** (gzip ±17 KB) |
+| `public/index.html` | Halaman landing (beranda) ±26 KB (gzip ±8 KB): perkenalan, fitur, cara main, mode, info guru, FAQ |
+| `public/main.html` | Aplikasi game siap pakai di alamat `/main`: **satu file terminifikasi ±46 KB** (gzip ±17 KB) |
 | `public/manifest.webmanifest`, `public/icon.svg` | Ikon & pemasangan ke layar utama HP (±1 KB) |
-| `src/app.js`, `src/style.css`, `src/index.html` | Kode sumber yang mudah dibaca |
+| `src/index.html` | Sumber halaman landing |
+| `src/app.js`, `src/style.css`, `src/main.html` | Kode sumber game yang mudah dibaca |
 | `src/soal.js` | Bank soal (di dalam aplikasi, tidak diunduh dari database) |
 | `database.rules.json` | Aturan keamanan Realtime Database |
-| `firebase.json` | Konfigurasi Hosting (header cache) dan emulator |
-| `build.mjs` | Menggabungkan `src/` menjadi `public/index.html` |
+| `firebase.json` | Konfigurasi Hosting (header cache, situs, pengalihan) dan emulator |
+| `build.mjs` | Membuat `public/index.html` (landing) dan `public/main.html` (game) dari `src/` |
 | `test/` | Uji rules dan uji end-to-end multipemain dengan Firebase Emulator |
+
+## Halaman & alamat
+
+| Alamat | Isi |
+|---|---|
+| `/` | Halaman landing: perkenalan Go Pintar, fitur, cara main, 3 mode, info untuk guru, FAQ, dan tombol **Main** |
+| `/main` | Game. Tautan `/main?room=KODE` langsung membuka room tersebut |
+| `/?room=KODE` | Diteruskan otomatis ke `/main?room=KODE` (tautan lama tetap jalan) |
+
+Form **Gabung dengan Kode** di landing langsung membuka `/main?room=KODE`. Aplikasi yang dipasang di layar utama
+HP langsung membuka `/main`.
 
 ## Pemasangan
 
@@ -32,8 +45,8 @@ Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Databa
 2. **Build → Authentication → Get started → Sign-in method → Anonymous → Enable.**
 3. **Build → Realtime Database → Create database** → lokasi **Singapore (asia-southeast1)** → mode terkunci (*locked*).
 4. **Project settings → General → Your apps → Web (`</>`)** → daftarkan aplikasi → salin nilai `firebaseConfig`.
-5. Buka `public/index.html`, cari blok `FIREBASE_CONFIG` di bagian atas (sengaja tidak diminifikasi), lalu isi
-   `apiKey`, `authDomain`, `databaseURL`, `projectId`, dan `appId`. Isi juga blok yang sama di `src/index.html`
+5. Buka `public/main.html`, cari blok `FIREBASE_CONFIG` di bagian atas (sengaja tidak diminifikasi), lalu isi
+   `apiKey`, `authDomain`, `databaseURL`, `projectId`, dan `appId`. Isi juga blok yang sama di `src/main.html`
    jika nanti ingin build ulang.
 6. Unggah rules dan aplikasinya (butuh [Node.js](https://nodejs.org) 20+):
 
@@ -104,7 +117,7 @@ Cara aplikasi menjaga agar tetap di bawah batas:
 | **Koneksi** | `presence/{uid}` dihapus otomatis saat putus (`onDisconnect`). Aplikasi di latar belakang > 60 detik memanggil `goOffline()` (dan `goOnline()` saat dibuka lagi). Diam di lobi > 3 menit → diputus otomatis. |
 | **Unduhan** | Data room dipecah (`meta`, `state`, `players`, `board`, `result`). Jawaban (`answers`) **hanya didengar host**; pemain lain cukup membaca penghitung `state/answered`. Host menulis `board` + `result` sekaligus satu kali per soal. Bank soal ada di dalam aplikasi. Papan peringkat dibaca sekali dengan `get()` (20 besar). Tidak pernah mendengarkan root, `rooms`, atau `leaderboard` secara keseluruhan. |
 | **Penyimpanan** | Room dihapus host 60 detik setelah selesai. Saat aplikasi dibuka, room milik sendiri yang tertinggal dihapus. Room berumur > 1 jam diabaikan dan boleh dihapus siapa saja. Entri `lobby/waiting` berumur > 60 detik dibersihkan. |
-| **Hosting** | Satu file `index.html` ±46 KB (±17 KB setelah gzip), tanpa gambar besar (emoji/SVG). Header `Cache-Control: max-age=3600` di `firebase.json`. SDK Firebase dimuat dari CDN `gstatic.com`, jadi tidak memakan kuota Hosting. |
+| **Hosting** | Game satu file `main.html` ±46 KB (±17 KB setelah gzip) dan landing `index.html` ±26 KB (±8 KB setelah gzip), tanpa gambar besar (emoji/SVG/CSS), tanpa font eksternal. Header `Cache-Control: max-age=3600` di `firebase.json`. SDK Firebase dimuat dari CDN `gstatic.com`, jadi tidak memakan kuota Hosting. |
 
 **Gambaran pemakaian** (diukur dengan Firebase Emulator; Firebase juga menghitung overhead SSL/protokol, jadi
 angka sebenarnya sedikit lebih besar):
@@ -187,15 +200,15 @@ Setelah itu jalankan `npm run build` dan deploy ulang.
 
 ```bash
 npm install
-npm run build                 # src/ → public/index.html (gagal jika > 80 KB)
+npm run build                 # src/ → public/index.html (landing, maks 40 KB) + public/main.html (game, maks 80 KB)
 
 # Uji lokal dengan Firebase Emulator (tanpa menyentuh proyek asli)
 npm run emulators             # terminal 1
-npm run serve                 # terminal 2 → buka http://127.0.0.1:5055/?emu=1 di beberapa jendela
+npm run serve                 # terminal 2 → buka http://127.0.0.1:5055/main?emu=1 di beberapa jendela
 
 npm run test:rules            # uji database.rules.json
 npm i -D playwright && npx playwright install chromium
-npm run test:e2e              # 12 skenario multipemain dengan beberapa browser sekaligus
+npm run test:e2e              # halaman landing + 12 skenario multipemain dengan beberapa browser sekaligus
 ```
 
 Skenario E2E yang diuji: room kelas 3 pemain (skor, bonus tercepat, peringkat sementara, hasil akhir, papan

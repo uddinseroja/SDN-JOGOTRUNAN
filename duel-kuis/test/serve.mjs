@@ -1,5 +1,5 @@
 // Server statis sederhana untuk folder public/ (uji lokal bersama emulator).
-// Pakai: npm run serve  →  buka http://127.0.0.1:5055/?emu=1
+// Pakai: npm run serve  →  buka http://127.0.0.1:5055/main?emu=1
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -12,6 +12,7 @@ export function serve(port = 5055) {
   const server = createServer(async (req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p.endsWith('/')) p += 'index.html';
+    else if (!extname(p)) p += '.html'; // seperti cleanUrls di Firebase Hosting: /main → main.html
     const file = normalize(join(ROOT, p));
     if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
     try {
@@ -25,5 +26,5 @@ export function serve(port = 5055) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await serve();
-  console.log('Buka http://127.0.0.1:5055/?emu=1 (jalankan "npm run emulators" di terminal lain)');
+  console.log('Buka http://127.0.0.1:5055/main?emu=1 (jalankan "npm run emulators" di terminal lain)');
 }

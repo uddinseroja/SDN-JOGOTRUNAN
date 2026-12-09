@@ -110,7 +110,7 @@ const myScore = () => S.bd[S.uid] || 0;
 const myChoice = (q) => (S.my[q] != null ? S.my[q] : (S.rs['q' + q] && S.rs['q' + q][S.uid] && S.rs['q' + q][S.uid].c));
 
 const V = {
-  setup: { html: () => `<div class="card center"><div class="big">⚙️</div><h2>Firebase belum diatur</h2><p>Buka <b>index.html</b>, cari bagian <code>FIREBASE_CONFIG</code> di paling atas, lalu isi dengan konfigurasi proyek Firebase Anda. Langkah lengkapnya ada di README bagian <b>Pemasangan</b>.</p></div>` },
+  setup: { html: () => `<div class="card center"><div class="big">⚙️</div><h2>Firebase belum diatur</h2><p>Buka <b>main.html</b>, cari bagian <code>FIREBASE_CONFIG</code> di paling atas, lalu isi dengan konfigurasi proyek Firebase Anda. Langkah lengkapnya ada di README bagian <b>Pemasangan</b>.</p></div>` },
 
   loading: { html: () => `<div class="card center"><div class="spin dark"></div><p>Memuat…</p></div>` },
 

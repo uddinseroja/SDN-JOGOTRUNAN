@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
 const FB_DIR = fileURLToPath(new URL('../node_modules/firebase/', import.meta.url));
 const NS = 'demo-duel-default-rtdb';
 const PORT = 5055;
-const URL_APP = `http://127.0.0.1:${PORT}/?emu=1`;
+const URL_APP = `http://127.0.0.1:${PORT}/main?emu=1`;
 const CFG = { apiKey: 'demo-key', authDomain: 'demo-duel.firebaseapp.com', databaseURL: `https://${NS}.firebaseio.com`, projectId: 'demo-duel', appId: 'demo' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const errors = [];
@@ -90,6 +90,30 @@ try {
   await admin('DELETE', '');
   const { mkdir } = await import('node:fs/promises');
   await mkdir(fileURLToPath(new URL('../test-shots/', import.meta.url)), { recursive: true });
+
+  // ------------------------------------------------------------------
+  await scenario('Halaman landing: tombol Main → /main; tautan ?room= dan form kode diteruskan ke game', async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.on('pageerror', (e) => errors.push(`landing: ${e.message}`));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(`landing: ${m.text()}`); });
+    // Halaman game diganti tiruan: di sini cukup dicek alamat tujuannya.
+    await page.route(/\/main(\?|$)/, (r) => r.fulfill({ contentType: 'text/html', body: '<p>game</p>' }));
+    const home = `http://127.0.0.1:${PORT}/`;
+    await page.goto(home);
+    assert.match(await page.textContent('h1'), /duel kuis/);
+    assert.equal(await page.textContent('.stat:nth-child(2) b'), String(BANK.length));
+    assert.equal(await page.locator('.subj span').count(), 5);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'tidak boleh ada gulir ke samping');
+    await page.click('.cta a.btn.pri');
+    await page.waitForURL(/\/main$/);
+    await page.goto(home + '?room=abcde');
+    await page.waitForURL(/\/main\?room=abcde$/);
+    await page.goto(home + '#mode');
+    await page.fill('.join input', ' k7q2m ');
+    await page.click('.join button');
+    await page.waitForURL(/\/main\?room=K7Q2M$/);
+    await page.close();
+  });
 
   // ------------------------------------------------------------------
   let room1, A, B, C, finishedAt;

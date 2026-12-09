@@ -1,7 +1,7 @@
 {
   "name": "Go Pintar",
   "short_name": "Go Pintar",
-  "start_url": "./",
+  "start_url": "./main",
   "display": "standalone",
   "background_color": "#2B0C93",
   "theme_color": "#2B0C93",
