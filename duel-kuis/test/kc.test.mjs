@@ -103,6 +103,7 @@ async function createGame(g, { title = 'Uji Kelas 5', n = 1, read = '30', ans = 
   if (picks) {
     await p.check('#gForm [name=mode][value=pilih]');
     for (const kode of picks) await p.locator('.pick', { hasText: kode }).locator('input').check();
+    assert.deepEqual(await p.evaluate(() => window.__kg.pick.map((id) => window.__kg.stories.find((s) => s.id === id).kode)), picks, 'urutan = urutan centang');
   } else {
     await p.check('#gForm [name=mode][value=acak]');
     await p.selectOption('#gForm [name=n]', String(n));
@@ -166,6 +167,22 @@ try {
     await G.page.waitForSelector('#gForm', { timeout: 20000 });
     await sleep(800);
     assert.equal((await fsList('stories')).length, CONTOH.length, 'contoh tidak digandakan');
+    // Pilih cerita sendiri: tanpa centang → pesan jelas; nomor urut ikut urutan centang; maks. 5; filter kosong → tombol tampilkan semua
+    const pk = (kode) => G.page.locator('.pick', { hasText: kode });
+    await G.page.check('#gForm [name=mode][value=pilih]');
+    await G.page.click('#gForm button[type=submit]');
+    assert.match(await G.page.textContent('#gErr'), /Centang kotak/);
+    await pk('C003').locator('input').check();
+    await pk('C001').locator('input').check();
+    assert.deepEqual([await pk('C003').locator('.pno').textContent(), await pk('C001').locator('.pno').textContent()], ['1', '2']);
+    assert.equal(await G.page.textContent('#gErr'), '', 'pesan hilang setelah mencentang');
+    for (const k of ['C005', 'C007', 'C009']) await pk(k).locator('input').check();
+    assert.ok(await pk('C010').locator('input').isDisabled(), 'maks. 5 cerita');
+    await G.page.selectOption('#gForm [name=kelas]', '1');
+    assert.match(await G.page.textContent('#gPick'), /Tidak ada cerita untuk Kelas 1/);
+    await G.page.click('#gPick [data-act=pickAll]');
+    assert.equal(await G.page.locator('#pickList .pick').count(), CONTOH.length);
+    assert.match(await G.page.textContent('#pickCount'), /^0 dari/);
   });
 
   const kb = CONTOH[0];

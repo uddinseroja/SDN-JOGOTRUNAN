@@ -264,7 +264,10 @@ gratis untuk proyek baru.
    - Pilih kelas, kategori, dan tingkat kesulitan (boleh "Semua").
    - Pilih jumlah cerita (1–5), waktu membaca, dan waktu menjawab.
    - Pilih **cara siswa masuk**: **📲 Undangan WhatsApp** atau **🔢 Kode PIN**.
-   - Pilih **🎲 acak** atau **✋ pilih sendiri** (centang cerita yang diinginkan).
+   - Pilih **🎲 acak** atau **✋ pilih sendiri**. Pada pilih sendiri, klik kotak ☐ di kiri judul cerita
+     (maks. 5). Nomor bulat di samping kotak menunjukkan urutan main, sesuai urutan Anda mencentang.
+     Daftar ikut tersaring oleh pilihan Kelas/Kategori/Tingkat di atasnya. Jika daftar kosong, tekan
+     **Tampilkan semua cerita**.
 6. Tekan **🎲 Buat Permainan**, lalu undang siswa:
    - **Undangan WhatsApp**: tekan **💬 Kirim Undangan via WhatsApp**, pilih grup kelas (atau chat siswa satu per
      satu), lalu kirim. Bisa juga **📋 Salin pesan** / **🔗 Salin tautan** untuk ditempel di aplikasi lain.

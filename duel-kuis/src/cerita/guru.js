@@ -18,7 +18,7 @@ const S = {
   filt: { kelas: '', kat: '', tkt: '', q: '' },
   edit: null, edImg: undefined, imp: null,
   pin: null, meta: null, st: null, pl: {}, bd: {}, ans: {}, un: [], ansUn: null, op: false, lastTick: -1, delT: null,
-  last: null, results: null, detail: null, liveKey: '',
+  last: null, results: null, detail: null, liveKey: '', pick: [],
 };
 const view = () => $('#view');
 const P = (p) => R(`kc/${S.pin}/${p}`);
@@ -367,16 +367,58 @@ ${S.last ? `<div class="card"><h3>🏁 Hasil terakhir: ${esc(S.last.title)}</h3>
 function readGameForm() {
   const fd = new FormData($('#gForm'));
   const g = Object.fromEntries(fd.entries());
-  g.picked = fd.getAll('pick');
+  const on = new Set(fd.getAll('pick'));
+  g.picked = S.pick.filter((id) => on.has(id));
   return g;
+}
+const pickRow = (s) => `<label class="pick"><input type="checkbox" name="pick" value="${s.id}"${S.pick.includes(s.id) ? ' checked' : ''}><b class="pno" aria-hidden="true"></b><span class="pemo">${esc([...(s.ilu || katEmo(s.kategori))].slice(0, 2).join(''))}</span><span class="ptx"><b>${esc(s.judul)}</b><small>${esc(s.kode)} · Kelas ${s.kelas} · ${TINGKAT[s.tingkat]} · ${s.durasi} dtk</small></span></label>`;
+function filterNote(g) {
+  const parts = [g.kelas && `Kelas ${g.kelas}`, g.kat && KAT[+g.kat]?.[0], g.tkt && TINGKAT[g.tkt]].filter(Boolean);
+  return parts.length ? parts.join(' · ') : '';
 }
 function updPick() {
   const g = readGameForm();
   const list = filtered({ kelas: g.kelas, kat: g.kat, tkt: g.tkt, q: '' });
-  const keep = new Set(g.picked);
+  const ids = new Set(list.map((s) => s.id));
+  S.pick = S.pick.filter((id) => ids.has(id)); // cerita yang tersaring keluar tidak ikut dipilih
+  const note = filterNote(g);
+  if (!list.length) {
+    $('#gPick').innerHTML = `<div class="pickempty"><p>📭 <b>Tidak ada cerita${note ? ` untuk ${esc(note)}` : ''}.</b></p><p class="mut sm">${S.stories.length ? `Bank Anda berisi ${S.stories.length} cerita, tetapi tidak ada yang cocok dengan pilihan Kelas/Kategori/Tingkat di atas.` : 'Bank cerita Anda masih kosong.'}</p><div class="row">${S.stories.length ? '<button type="button" class="btn sm pri" data-act="pickAll">Tampilkan semua cerita</button>' : ''}<button type="button" class="btn sm ghost" data-act="tab" data-t="bank">📚 Buka Bank Cerita</button></div></div>`;
+    return;
+  }
   $('#gPick').innerHTML = g.mode === 'pilih'
-    ? `<p class="mut sm">${list.length} cerita cocok. Centang cerita sesuai urutan yang diinginkan (maks. 5).</p><div class="picklist">${list.map((s) => `<label class="pick"><input type="checkbox" name="pick" value="${s.id}"${keep.has(s.id) ? ' checked' : ''}><span>${esc([...(s.ilu || katEmo(s.kategori))].slice(0, 2).join(''))}</span><span><b>${esc(s.judul)}</b><small>${esc(s.kode)} · Kelas ${s.kelas} · ${TINGKAT[s.tingkat]} · ${s.durasi} dtk</small></span></label>`).join('') || '<p>Tidak ada cerita yang cocok.</p>'}</div>`
-    : `<p class="mut sm">🎲 ${list.length} cerita cocok dengan pilihan ini. ${Math.min(+g.n, list.length)} cerita akan dipilih acak.</p>`;
+    ? `<p class="pickhint">👉 Klik kotak <span class="box">☐</span> di kiri judul untuk memilih cerita (maks. 5). Cerita dimainkan sesuai urutan Anda mencentang.</p>
+<p class="mut sm"><span id="pickCount"></span> · ${list.length} cerita${note ? ` untuk ${esc(note)}` : ''}${note ? ' · <button type="button" class="linkbtn" data-act="pickAll">tampilkan semua</button>' : ''}</p>
+<div class="picklist" id="pickList">${list.map(pickRow).join('')}</div>`
+    : `<p class="mut sm">🎲 ${list.length} cerita cocok${note ? ` (${esc(note)})` : ''}. ${Math.min(+g.n, list.length)} cerita akan dipilih acak.</p>`;
+  updPickMarks();
+}
+function updPickMarks() {
+  const box = $('#pickList');
+  if (!box) return;
+  const full = S.pick.length >= 5;
+  for (const el of box.querySelectorAll('.pick')) {
+    const inp = el.querySelector('input');
+    const n = S.pick.indexOf(inp.value);
+    inp.checked = n >= 0;
+    el.querySelector('.pno').textContent = n >= 0 ? n + 1 : '';
+    inp.disabled = full && n < 0;
+    el.classList.toggle('off', full && n < 0);
+  }
+  $('#pickCount').innerHTML = `<b>${S.pick.length}</b> dari maks. 5 cerita dipilih`;
+  if (S.pick.length) $('#gErr').textContent = '';
+}
+function onPick(inp) {
+  S.pick = S.pick.filter((id) => id !== inp.value);
+  if (inp.checked) {
+    if (S.pick.length >= 5) { inp.checked = false; toast('Maksimal 5 cerita per permainan.'); }
+    else S.pick.push(inp.value);
+  }
+  updPickMarks();
+}
+function pickAll() {
+  for (const n of ['kelas', 'kat', 'tkt']) $(`#gForm [name=${n}]`).value = '';
+  updPick();
 }
 async function createGame(ev) {
   ev.preventDefault();
@@ -385,7 +427,15 @@ async function createGame(ev) {
   save('gset', { title: g.title, kelas: g.kelas, kat: g.kat, tkt: g.tkt, n: g.n, read: g.read, ans: g.ans, mode: g.mode, masuk: g.masuk });
   const pool = filtered({ kelas: g.kelas, kat: g.kat, tkt: g.tkt, q: '' });
   const chosen = g.mode === 'pilih' ? g.picked.map((id) => S.stories.find((s) => s.id === id)).filter(Boolean).slice(0, 5) : shuffle([...pool]).slice(0, +g.n);
-  if (!chosen.length) return ($('#gErr').textContent = g.mode === 'pilih' ? 'Centang minimal satu cerita.' : 'Belum ada cerita yang cocok. Ubah pilihan kelas/kategori/tingkat atau tambah cerita di Bank Cerita.');
+  if (!chosen.length) {
+    $('#gErr').textContent = !pool.length ? 'Tidak ada cerita yang cocok. Ubah Kelas/Kategori/Tingkat menjadi "Semua …" atau tambah cerita di Bank Cerita.'
+      : g.mode === 'pilih' ? 'Belum ada cerita yang dipilih. Centang kotak ☐ di kiri judul cerita pada daftar di atas.' : 'Belum ada cerita yang cocok.';
+    const box = $('#gPick');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
+    box.addEventListener('animationend', () => box.classList.remove('flash'), { once: true });
+    return;
+  }
   if (S.pin) await dropGame();
   const masuk = g.masuk === 'pin' ? 'pin' : 'wa';
   busy('🎲 Membuat permainan…');
@@ -610,7 +660,7 @@ function inviteText() {
 const waHref = () => 'https://wa.me/?text=' + encodeURIComponent(inviteText());
 const shareBtns = () => `<div class="row center"><button class="btn sm ghost" data-act="copyMsg">📋 Salin pesan</button>${isWa() ? '<button class="btn sm ghost" data-act="copyLink">🔗 Salin tautan</button>' : ''}${navigator.share ? '<button class="btn sm ghost" data-act="share">📤 Bagikan lainnya</button>' : ''}</div>`;
 function renderGame() {
-  if (!S.pin) { view().innerHTML = gameFormHtml(); updPick(); return; }
+  if (!S.pin) { S.pick = []; view().innerHTML = gameFormHtml(); updPick(); return; }
   liveRender(true);
 }
 function liveRender(force) {
@@ -796,7 +846,7 @@ async function delRes(id) {
 function helpHtml() {
   return `<div class="card help"><h2>❓ Panduan Singkat</h2>
 <h3>1. Siapkan bank cerita</h3><ol><li>Buka menu <b>📚 Bank Cerita</b>. Saat pertama masuk, ${CONTOH.length} contoh cerita sudah tersedia.</li><li>Tekan <b>➕ Tambah Cerita</b>, isi judul, kategori, kelas, tingkat, durasi membaca, isi cerita, dan 5 kartu pilihan ganda (Siapa, Apa, Di mana, Mengapa, Bagaimana): pertanyaan, pilihan A–D, kunci, dan pembahasan.</li><li>Untuk banyak cerita sekaligus: <b>📄 Template CSV</b> → isi di Excel/Google Sheets → simpan sebagai CSV → <b>⬆️ Impor CSV</b>.</li></ol>
-<h3>2. Mulai permainan</h3><ol><li>Menu <b>🎮 Permainan</b>: pilih kelas/kategori/tingkat, jumlah cerita, waktu membaca, dan waktu menjawab.</li><li>Pilih cara siswa masuk: <b>📲 Undangan WhatsApp</b> (siswa mengetuk tautan undangan, hanya pemegang tautan yang bisa masuk) atau <b>🔢 Kode PIN</b> (siswa membuka <b>${esc(location.host)}/cerita</b> dan mengetik kode).</li><li>Tekan <b>Buat Permainan</b>, lalu tekan <b>💬 Kirim via WhatsApp</b> dan pilih grup kelas. Untuk mode kode, PIN juga bisa ditayangkan di proyektor.</li><li>Siswa mengisi nama dan kelas, lalu menunggu.</li><li>Setelah semua masuk, tekan <b>▶ Mulai Permainan</b>.</li></ol>
+<h3>2. Mulai permainan</h3><ol><li>Menu <b>🎮 Permainan</b>: pilih kelas/kategori/tingkat, jumlah cerita, waktu membaca, dan waktu menjawab.</li><li>Pilih cerita <b>🎲 acak</b>, atau <b>✋ pilih sendiri</b>: klik kotak ☐ di kiri judul cerita (maks. 5). Nomor di samping kotak = urutan main.</li><li>Pilih cara siswa masuk: <b>📲 Undangan WhatsApp</b> (siswa mengetuk tautan undangan, hanya pemegang tautan yang bisa masuk) atau <b>🔢 Kode PIN</b> (siswa membuka <b>${esc(location.host)}/cerita</b> dan mengetik kode).</li><li>Tekan <b>Buat Permainan</b>, lalu tekan <b>💬 Kirim via WhatsApp</b> dan pilih grup kelas. Untuk mode kode, PIN juga bisa ditayangkan di proyektor.</li><li>Siswa mengisi nama dan kelas, lalu menunggu.</li><li>Setelah semua masuk, tekan <b>▶ Mulai Permainan</b>.</li></ol>
 <h3>3. Selama bermain</h3><ul><li>Cerita tampil serentak. Saat waktu habis, cerita hilang dan muncul 5 kartu pertanyaan.</li><li>Pantau siapa yang sudah menjawab. Kartu otomatis ditutup saat semua siswa selesai atau waktu habis.</li><li>Bahas jawaban, lalu tekan <b>Cerita berikutnya</b>. Tombol <b>🛑 Akhiri permainan</b> bisa ditekan kapan saja.</li><li>Biarkan halaman guru tetap terbuka selama permainan. Jika tertutup, buka lagi /guru dan permainan berlanjut.</li></ul>
 <h3>4. Hasil</h3><ul><li>Hasil otomatis tersimpan di menu <b>📊 Hasil</b>: nama, benar, salah, nilai (0–100), skor, waktu, dan peringkat.</li><li>Unduh <b>📗 Excel</b> atau <b>📄 CSV</b>, atau <b>🖨️ Cetak</b> laporan.</li></ul>
 <h3>Skor</h3><p>Jawaban benar: ${PTS} poin + bonus kecepatan hingga ${PTS} poin. <b>Nilai</b> = jumlah benar ÷ jumlah kartu × 100.</p></div>`;
@@ -822,7 +872,7 @@ document.addEventListener('click', (e) => {
     delStory: () => delStory(id), viewStory: () => viewStory(id),
     closeEd: () => { if (confirm('Tutup tanpa menyimpan?')) { S.edit = null; render(); } },
     imgDel: () => { S.edImg = null; updImg(); },
-    seed: () => seed().then(render),
+    seed: () => seed().then(render), pickAll,
     exportCSV, template, importCSV: () => $('#csvIn').click(), doImport,
     closeOv, start: startGame, cancel: cancelGame, kick: () => kick(b.dataset.u), skipRead, closeCards, next, endGame,
     newGame: async () => { await dropGame(); render(); },
@@ -839,12 +889,8 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'csvIn' && t.files[0]) { readImport(t.files[0]); t.value = ''; return; }
   if (t.dataset.f) { S.filt[t.dataset.f] = t.value; updBankList(); return; }
-  if (t.closest('#gForm') && t.name !== 'title' && t.name !== 'pick') updPick();
-  if (/^tp\d$/.test(t.name)) {
-    const fs = t.closest('fieldset');
-    fs.querySelector('.pgbox').hidden = t.value !== 'pg';
-    fs.querySelector('.sbox').hidden = t.value === 'pg';
-  }
+  if (t.closest('#gForm') && t.name === 'pick') return onPick(t);
+  if (t.closest('#gForm') && t.name !== 'title') updPick();
   if (t.closest('#edForm') && (t.name === 'ilu' || t.name === 'kategori')) updImg();
 });
 document.addEventListener('input', (e) => { if (e.target.dataset.f === 'q') { S.filt.q = e.target.value; updBankList(); } });
