@@ -1,6 +1,7 @@
 // Go Pintar — duel kuis SD multipemain (2–10 pemain per room) untuk paket gratis Firebase Spark.
 // Semua logika permainan dihitung oleh HOST; pemain biasa hanya menulis jawabannya sendiri.
 import { BANK, BANK_V, KAT } from './soal.js';
+import { waBtn, siteRoot, copyText } from './share.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/firebase-';
 const CFG = window.FIREBASE_CONFIG || {};
@@ -105,6 +106,13 @@ function rankList(limit) {
   if (limit && idx >= limit) html += `<li class="sep">⋯</li>${rankRow(rk[idx])}`;
   return `<ol class="rank">${html}</ol>`;
 }
+// ---------- Ajak teman (WhatsApp) & kembali ke beranda ----------
+const HOME = `<a class="home" href="./" data-act="goHome" aria-label="Kembali ke beranda Go Pintar">🏠<span>Beranda</span></a>`;
+const gameUrl = () => siteRoot() + 'main';
+const roomUrl = () => `${gameUrl()}?room=${S.room}`;
+const inviteApp = () => `⚔️ Ayo duel kuis bareng aku di *Go Pintar*!\nJawab 5 soal, 15 detik per soal, makin cepat makin banyak poinnya. Siapa juaranya? 🏆\n\n👉 Main di sini: ${gameUrl()}`;
+const inviteRoom = () => `⚔️ *${S.prof.name}* mengajakmu duel kuis di *Go Pintar*!\n🔑 Kode room: *${S.room}*\n\n👉 Ketuk untuk langsung masuk ke room:\n${roomUrl()}\n\nCepat ya, sebelum duelnya dimulai! 🏃`;
+const shareResult = (r, n) => `🏆 Aku peringkat *${r.rank}* dari ${n} pemain dengan *${r.score} poin* di Duel Kuis *Go Pintar*!\nBerani tanding sama aku? ⚔️\n\n👉 ${gameUrl()}`;
 const item = (q) => BANK[S.st.qids[q]];
 const myScore = () => S.bd[S.uid] || 0;
 const myChoice = (q) => (S.my[q] != null ? S.my[q] : (S.rs['q' + q] && S.rs['q' + q][S.uid] && S.rs['q' + q][S.uid].c));
@@ -117,7 +125,7 @@ const V = {
   profile: {
     html: () => {
       const p = S.prof || {};
-      return `<div class="hd"><div class="logo">⚔️ Go Pintar</div></div>
+      return `<div class="hd">${HOME}<div class="logo">⚔️ Go Pintar</div></div>
 <div class="card"><h2>👋 Kenalan dulu, yuk!</h2><p class="mut">Nama, sekolah, dan provinsimu akan tampil di room dan papan peringkat.</p>
 <label>Nama panggilan<input id="pName" maxlength="20" autocomplete="nickname" value="${esc(p.name)}" placeholder="Contoh: Budi"></label>
 <label>Sekolah<input id="pSchool" maxlength="40" value="${esc(p.school)}" placeholder="Contoh: SDN 1 Sukamaju"></label>
@@ -127,19 +135,20 @@ const V = {
   },
 
   lobby: {
-    html: () => `<div class="hd"><div class="logo">⚔️ Go Pintar</div><div class="online" id="cnt">🟢 …/${LIMIT} pemain online</div></div>
+    html: () => `<div class="hd">${HOME}<div class="logo">⚔️ Go Pintar</div><div class="online" id="cnt">🟢 …/${LIMIT} online</div></div>
 <div class="card meCard"><div class="av">🧒</div><div class="grow"><b>${esc(S.prof.name)}</b><small>🏫 ${esc(S.prof.school)} · 📍 ${esc(S.prof.prov)}</small></div><button class="btn sm ghost" data-act="editProf">✏️ Ubah</button></div>
 <button class="btn big pri" data-act="quick">⚔️ Cari Lawan Acak<small>Gabung room publik · mulai otomatis</small></button>
 <div class="card"><h3>🏫 Buat Room (Guru/Kelas)</h3><div class="row"><span>Batas pemain</span><div class="stepper"><button data-act="maxDn" aria-label="Kurangi">−</button><b id="maxv">${S.maxSel}</b><button data-act="maxUp" aria-label="Tambah">+</button></div></div>
 <button class="btn sec" data-act="create">➕ Buat Room</button><p class="mut sm">Host menekan tombol <b>Mulai</b> sendiri setelah murid masuk.</p></div>
 <div class="card"><h3>🔑 Gabung dengan Kode</h3><div class="row"><input id="code" maxlength="8" placeholder="KODE" autocapitalize="characters" autocomplete="off"><button class="btn sec auto" data-act="join">Gabung</button></div></div>
+<div class="card center invite"><h3>💬 Main bareng teman</h3><p class="mut sm">Kirim ajakan ke teman atau grup kelas lewat WhatsApp.</p>${waBtn(inviteApp())}</div>
 <button class="btn ghost" data-act="lb">🏆 Papan Peringkat</button>
 <p class="foot">${Q_N} soal · ${Q_MS / 1000} detik per soal · 2–10 pemain</p>`,
-    upd: () => { const c = $('#cnt'); if (c) c.textContent = `🟢 ${S.count || '…'}/${LIMIT} pemain online`; },
+    upd: () => { const c = $('#cnt'); if (c) c.textContent = `🟢 ${S.count || '…'}/${LIMIT} online`; },
   },
 
   lb: {
-    html: () => `<div class="hd"><button class="btn sm ghost" data-act="home">← Lobi</button><div class="logo">🏆 Papan Peringkat</div></div>
+    html: () => `<div class="hd"><button class="btn sm ghost" data-act="home">← Lobi</button><div class="logo">🏆 Papan Peringkat</div>${HOME}</div>
 <div class="card"><ol class="rank" id="lbl"><li class="empty">Memuat…</li></ol></div>
 <button class="btn ghost" data-act="lbRefresh">🔄 Muat Ulang</button>`,
   },
@@ -156,8 +165,11 @@ const V = {
         const p = S.pl[u];
         return `<li><span class="dot ${p.online ? 'on' : ''}"></span><div><b>${esc(p.name)}</b>${u === m.host ? ' 👑' : ''}${u === S.uid ? ' <em>(kamu)</em>' : ''}<small>🏫 ${esc(p.school)} · 📍 ${esc(p.prov)}</small></div></li>`;
       }).join('');
-      return `<div class="card center"><small class="mut">Kode Room</small><div class="code">${S.room}</div><button class="btn sm sec" data-act="copy">📋 Salin Kode</button>
-<div class="tag">${m.isPublic ? '🌐 Room publik' : '🏫 Room kelas'} · ${n}/${m.maxPlayers} pemain</div></div>
+      const full = n >= m.maxPlayers;
+      return `<div class="hd">${HOME}<div class="logo">⚔️ Go Pintar</div></div>
+<div class="card center"><small class="mut">Kode Room</small><div class="code">${S.room}</div><div class="row center"><button class="btn sm sec" data-act="copy">📋 Salin Kode</button><button class="btn sm ghost" data-act="copyLink">🔗 Salin Tautan</button></div>
+<div class="tag">${m.isPublic ? '🌐 Room publik' : '🏫 Room kelas'} · ${n}/${m.maxPlayers} pemain</div>
+${full ? '' : waBtn(inviteRoom(), 'Undang Teman via WhatsApp')}</div>
 <div class="card"><h3>👥 Ruang Tunggu</h3><ul class="plist">${list}</ul></div>
 <div class="card center status">${status}</div>
 ${!m.isPublic && S.isHost ? `<button class="btn pri big" data-act="start"${n < 2 ? ' disabled' : ''}>▶ Mulai</button>` : ''}
@@ -221,8 +233,10 @@ ${mine ? `<div class="card center you">Kamu peringkat <b>${mine.rank}</b> dari $
 <div class="card"><h3>📋 Peringkat Lengkap</h3>${rankList(0)}</div>
 <div class="card"><h3>📝 Rekap Soal &amp; Kunci Jawaban</h3>${recap}</div>
 <div class="lbnote" id="lbn"></div>
+${mine ? waBtn(shareResult(mine, rk.length), 'Bagikan Hasil ke WhatsApp') : ''}
 <button class="btn pri big" data-act="again">🔁 Main Lagi</button>
-<button class="btn ghost" data-act="home">🏠 Kembali ke Lobi</button>`;
+<button class="btn ghost" data-act="home">⚔️ Kembali ke Lobi</button>
+<a class="btn ghost" href="./" data-act="goHome">🏠 Kembali ke Beranda</a>`;
     },
     upd: () => { const e = $('#lbn'); if (e) e.textContent = S.lbMsg; },
   },
@@ -750,15 +764,23 @@ function answer(oi) {
 
 async function copyCode() {
   const code = S.room;
-  try { await navigator.clipboard.writeText(code); } catch {
-    const ta = document.createElement('textarea');
-    ta.value = code;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    ta.remove();
-  }
+  await copyText(code);
   toast('📋 Kode ' + code + ' disalin');
+}
+async function copyLink() {
+  if (await copyText(roomUrl())) toast('🔗 Tautan room disalin. Tempel di chat temanmu.');
+  else prompt('Salin tautan ini:', roomUrl());
+}
+// 🏠 Beranda: di tengah room/duel minta konfirmasi dulu, lalu keluar room dengan rapi.
+async function goHome(e) {
+  e.preventDefault();
+  const playing = S.room && S.meta && S.meta.status === 'playing';
+  if (S.room && S.meta && S.meta.status !== 'finished') {
+    if (!confirm(playing ? 'Keluar dari duel dan kembali ke beranda? Namamu tetap ada di papan skor dengan tanda offline.' : 'Keluar dari room dan kembali ke beranda?')) return;
+    busy('🚪 Keluar…');
+    await leaveRoom().catch(() => {});
+  }
+  location.href = './';
 }
 
 const ACT = {
@@ -786,6 +808,7 @@ const ACT = {
   lbRefresh: () => { if (Date.now() - S.lbAt > 10000) openLB(); else toast('Tunggu sebentar sebelum memuat ulang.'); },
   home: () => enterLobby(),
   copy: copyCode,
+  copyLink,
   start: () => { if (S.isHost && !S.hb) hostOp(startGame); },
   leave: async () => { busy('🚪 Keluar…'); await leaveRoom(); busy(false); enterLobby(); },
   quit: async () => {
@@ -804,6 +827,7 @@ const ACT = {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
+  if (b.dataset.act === 'goHome') return goHome(e);
   const f = ACT[b.dataset.act];
   if (f) f(b);
 });

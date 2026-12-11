@@ -41,11 +41,30 @@ img{display:block}
 .nav .wrap{display:flex;align-items:center;gap:20px;height:66px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:1.3rem;color:#fff;letter-spacing:.2px}
 .brand b{color:var(--y)}
-.links{display:flex;gap:24px;margin-left:auto;font-weight:700;color:rgba(255,255,255,.85)}
+.links{display:flex;gap:22px;margin-left:auto;font-weight:700;color:rgba(255,255,255,.85)}
 .links a:hover{color:#fff}
-.nav .btn{padding:10px 16px}
+.play{display:flex;gap:10px;flex:none}
+.nav .btn{padding:8px 14px;border-radius:14px}
+.gbtn i{font-style:normal;font-size:1.3rem}
+.gbtn span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1}
+.gbtn small{font-size:.72rem;font-weight:700;opacity:.8}
+.gbtn em{font-style:normal}
+.gbtn .pl{display:none}
+.btn.g2{background:#ec4899;color:#fff;box-shadow:0 5px 0 #9d174d}
+.btn.g2:hover{background:#f062a8}
+.btn.g2:active{box-shadow:0 2px 0 #9d174d}
+.btn.wa{background:#25d366;color:#fff;box-shadow:0 5px 0 #128c4a}
+.btn.wa:hover{background:#2fe072}
+.btn.wa:active{box-shadow:0 2px 0 #128c4a}
+.btn.wa svg{width:22px;height:22px;flex:none}
+.btn.link{background:none;color:inherit;padding:10px 6px;text-decoration:underline;font-weight:700}
 .nav.solid{background:rgba(43,12,147,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 24px rgba(20,8,70,.25)}
-@media(max-width:860px){.links{display:none}.nav .btn{margin-left:auto}}
+@media(max-width:1040px){.links{display:none}.play{margin-left:auto}}
+@media(max-width:560px){.nav .wrap{gap:10px}.play{gap:8px}.nav .btn{padding:7px 10px;font-size:.9rem}.gbtn i{font-size:1.1rem}.gbtn small{display:none}}
+@media(max-width:400px){.brand .bt{display:none}.gbtn i{display:none}.gbtn .pl{display:inline}}
+.share{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center}
+.cta .share{margin-top:4px;width:100%}
+@media(max-width:920px){.cta .share{justify-content:center}}
 
 /* Hero */
 .hero{position:relative;color:#fff;padding:130px 0 150px;overflow:hidden;background:radial-gradient(900px 500px at 85% -5%,#8b5cf6 0%,transparent 60%),linear-gradient(160deg,var(--p),var(--p2) 60%,var(--v))}
@@ -210,6 +229,7 @@ details p{color:var(--mut);padding:0 0 20px}
 .ctabox{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--p),var(--p2) 55%,var(--v));color:#fff;border-radius:34px;padding:64px 28px;text-align:center}
 .ctabox p{color:rgba(255,255,255,.85);margin:0 auto 28px;max-width:34em;font-size:1.08rem}
 .ctabox .emo{font-size:2.4rem}
+.cta.center{justify-content:center;margin:0}
 .ctabox .e4{top:16%;left:7%}.ctabox .e5{bottom:14%;right:8%;animation-delay:-3s}
 footer{background:#140846;color:rgba(255,255,255,.7);padding:42px 0;font-size:.92rem}
 footer .wrap{display:flex;gap:18px 28px;flex-wrap:wrap;align-items:center;justify-content:space-between}
@@ -229,11 +249,14 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
 
 <header class="nav" id="nav">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="Go Pintar, ke atas"><img src="icon.svg" width="38" height="38" alt="">Go <b>Pintar</b></a>
+    <a class="brand" href="#top" aria-label="Go Pintar, ke atas"><img src="icon.svg" width="38" height="38" alt=""><span class="bt">Go <b>Pintar</b></span></a>
     <nav class="links" aria-label="Menu">
-      <a href="#fitur">Fitur</a><a href="#cara">Cara Main</a><a href="#mode">Mode</a><a href="#cerita">Kartu Cerita</a><a href="#guru">Untuk Guru</a><a href="#faq">FAQ</a>
+      <a href="#fitur">Fitur</a><a href="#cara">Cara Main</a><a href="#cerita">Kartu Cerita</a><a href="#guru">Untuk Guru</a><a href="#faq">FAQ</a>
     </nav>
-    <a class="btn pri" href="main">▶ Main</a>
+    <div class="play">
+      <a class="btn pri gbtn" href="main" id="navG1" title="Game 1: Duel Kuis"><i aria-hidden="true">⚔️</i><span><em><b class="pl">▶ </b>Main Game 1</em><small>Duel Kuis</small></span></a>
+      <a class="btn g2 gbtn" href="cerita" id="navG2" title="Game 2: Kartu Cerita 5W1H"><i aria-hidden="true">🃏</i><span><em><b class="pl">▶ </b>Main Game 2</em><small>Kartu Cerita</small></span></a>
+    </div>
   </div>
 </header>
 
@@ -247,8 +270,12 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
         <h1>Belajar jadi seru, <em>duel kuis</em> bareng teman!</h1>
         <p class="lead">Go Pintar adalah duel kuis cepat untuk siswa SD. Main 2–10 orang sekaligus, jawab 5 soal dalam 15 detik per soal, lalu rebut podium juara kelas! Ada juga <b>Kartu Cerita 5W1H</b> untuk latihan membaca bersama guru.</p>
         <div class="cta">
-          <a class="btn pri lg" href="main">⚔️ Main Sekarang</a>
-          <a class="btn ghost lg" href="#cerita">🃏 Kartu Cerita</a>
+          <a class="btn pri lg" href="main">⚔️ Main Game 1: Duel Kuis</a>
+          <a class="btn g2 lg" href="cerita">🃏 Main Game 2: Kartu Cerita</a>
+          <div class="share">
+            <a class="btn wa js-wa" href="https://wa.me/?text=" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.2.6 4.4 1.7 6.3L3.2 29l7.3-1.9c1.8 1 3.9 1.5 5.9 1.5 7 0 12.7-5.7 12.7-12.6C29.1 8.6 23 3 16 3zm0 23.2c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-4.3 1.1 1.2-4.2-.3-.4c-1-1.6-1.5-3.5-1.5-5.4C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.8 26.2 16 26.2zm5.8-7.8c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1c-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.9-1.7-2.2-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.6.2 2.2.1.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>Ajak Teman via WhatsApp</a>
+            <button class="btn link js-copy" type="button">🔗 Salin tautan</button>
+          </div>
         </div>
         <div class="checks"><span>✅ Tanpa daftar akun</span><span>✅ Ringan di HP</span><span>✅ Tanpa iklan</span></div>
       </div>
@@ -329,7 +356,7 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
   <section id="mode">
     <div class="wrap">
       <div class="head rv">
-        <span class="eyebrow">3 CARA BERMAIN</span>
+        <span class="eyebrow">GAME 1 · DUEL KUIS · 3 MODE</span>
         <h2>Pilih mode yang kamu suka</h2>
         <p>Main dengan siapa saja dari seluruh Indonesia, atau khusus bersama teman sekelas.</p>
       </div>
@@ -368,7 +395,7 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
   <section id="cerita" class="kc">
     <div class="wrap split">
       <div class="rv">
-        <span class="eyebrow">GAME KEDUA · LITERASI</span>
+        <span class="eyebrow">GAME 2 · LITERASI</span>
         <h2>Kartu Cerita 5W1H: <span>Misteri Cerita</span><em class="new">BARU</em></h2>
         <p class="sub">Latihan membaca pemahaman yang seru. Cerita tampil serentak di HP siswa, lalu hilang, dan muncul 5 kartu misteri yang harus dipecahkan.</p>
         <ul class="list">
@@ -450,8 +477,12 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
       <div class="ctabox rv">
         <span class="emo e4" aria-hidden="true">🏆</span><span class="emo e5" aria-hidden="true">🎯</span>
         <h2>Siap jadi juara kelas?</h2>
-        <p>Ajak teman sekelasmu dan buktikan siapa yang paling cepat dan paling pintar!</p>
-        <a class="btn pri lg" href="main">⚔️ Main Sekarang</a>
+        <p>Ajak teman sekelasmu lewat WhatsApp dan buktikan siapa yang paling cepat dan paling pintar!</p>
+        <div class="cta center">
+          <a class="btn pri lg" href="main">⚔️ Main Game 1</a>
+          <a class="btn g2 lg" href="cerita">🃏 Main Game 2</a>
+          <a class="btn wa lg js-wa" href="https://wa.me/?text=" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.2.6 4.4 1.7 6.3L3.2 29l7.3-1.9c1.8 1 3.9 1.5 5.9 1.5 7 0 12.7-5.7 12.7-12.6C29.1 8.6 23 3 16 3zm0 23.2c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-4.3 1.1 1.2-4.2-.3-.4c-1-1.6-1.5-3.5-1.5-5.4C5.4 9.8 10.1 5.2 16 5.2s10.6 4.6 10.6 10.4S21.8 26.2 16 26.2zm5.8-7.8c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1c-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.9-1.7-2.2-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.6.2 2.2.1.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>Ajak Teman via WhatsApp</a>
+        </div>
       </div>
     </div>
   </div>
@@ -460,7 +491,7 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
 <footer>
   <div class="wrap">
     <a class="brand" href="#top"><img src="icon.svg" width="32" height="32" alt="">Go <b>Pintar</b></a>
-    <nav aria-label="Tautan bawah"><a href="main">Duel Kuis</a><a href="cerita">Kartu Cerita</a><a href="guru">Panel Guru</a><a href="#cara">Cara Main</a><a href="#faq">FAQ</a></nav>
+    <nav aria-label="Tautan bawah"><a href="main">Game 1: Duel Kuis</a><a href="cerita">Game 2: Kartu Cerita</a><a href="guru">Panel Guru</a><a href="#cara">Cara Main</a><a href="#faq">FAQ</a></nav>
     <p>© <span id="yr">2026</span> Go Pintar · Game belajar untuk siswa SD Indonesia 🇮🇩</p>
   </div>
 </footer>
@@ -483,6 +514,17 @@ footer p{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
   var k = document.querySelector('.kjoin');
   k.pin.addEventListener('input', function () { var v = k.pin.value.replace(/\D/g, '').slice(0, 6); if (v !== k.pin.value) k.pin.value = v; });
   document.getElementById('yr').textContent = new Date().getFullYear();
+  // Bagikan ke WhatsApp: pesan ajakan berisi alamat situs ini.
+  var site = location.origin + location.pathname.replace(/index\.html$/, '');
+  var msg = '🎮 *Go Pintar* — game belajar gratis untuk siswa SD!\n\n⚔️ *Game 1: Duel Kuis* — adu cepat jawab soal bareng 2–10 teman\n🃏 *Game 2: Kartu Cerita* — baca cerita, lalu pecahkan kartu Siapa, Apa, Di mana, Mengapa, Bagaimana\n\nAyo main bareng aku! 👉 ' + site;
+  document.querySelectorAll('.js-wa').forEach(function (a) { a.href = 'https://wa.me/?text=' + encodeURIComponent(msg); });
+  document.querySelectorAll('.js-copy').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var done = function () { b.textContent = '✅ Tautan disalin'; setTimeout(function () { b.textContent = '🔗 Salin tautan'; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(site).then(done, function () { prompt('Salin tautan ini:', site); });
+      else prompt('Salin tautan ini:', site);
+    });
+  });
 })();
 </script>
 </body>

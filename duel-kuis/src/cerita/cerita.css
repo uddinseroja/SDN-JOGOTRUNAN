@@ -98,6 +98,7 @@ textarea { resize: vertical; line-height: 1.5; }
 input:focus, select:focus, textarea:focus { border-color: var(--p2); }
 #joinForm input { font-size: 1.1rem; }
 #pin { letter-spacing: 6px; text-align: center; font-size: 1.6rem !important; font-weight: 800; }
+#pin::placeholder { letter-spacing: normal; font-size: 1rem; font-weight: 600; }
 form.card .btn { margin-top: 6px; }
 
 /* ---------- pemuatan, toast, overlay ---------- */
@@ -287,7 +288,14 @@ details summary { font-weight: 700; cursor: pointer; }
 .masuk .opt input { width: 18px; height: 18px; accent-color: var(--p2); flex: none; margin-top: 3px; }
 .masuk .opt b { display: block; font-size: 1rem; }
 .masuk .opt small b { display: inline; font-size: inherit; }
-.btn.wa { background: #25d366; color: #fff; box-shadow: 0 4px 0 #128c4a; margin: 8px 0; }
+.btn.wa { display: flex; align-items: center; justify-content: center; gap: 8px; background: #25d366; color: #fff; box-shadow: 0 4px 0 #128c4a; margin: 8px 0; text-decoration: none; }
+.btn.wa svg { width: 22px; height: 22px; flex: none; }
+a.btn { text-decoration: none; }
+.icon.home { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: #fff; }
+.hd .logo { margin-right: auto; }
+.invite { margin-top: 12px; border-top: 1px dashed var(--line, #ece9fb); padding-top: 10px; text-align: center; }
+.invite p { margin: 0 0 4px; }
+@media (max-width: 400px) { .hd .logo small { display: none; } .hd .logo { font-size: 1.15rem; } }
 .btn.wa:active { box-shadow: 0 1px 0 #128c4a; }
 .row.center { justify-content: center; }
 .invlink { font-size: .8rem !important; color: var(--mut); text-align: center; margin: 10px 0 4px !important; background: var(--soft) !important; }
@@ -365,3 +373,4 @@ details summary { font-weight: 700; cursor: pointer; }
   #print .meta td { border: 0; padding: 1px 6px 1px 0; }
   #print .sign { margin-top: 28px; text-align: right; }
 }
+.card .btn + .btn, .card .btn + a.btn { margin-top: 8px; }

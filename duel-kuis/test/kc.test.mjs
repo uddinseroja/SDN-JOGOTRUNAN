@@ -208,6 +208,12 @@ try {
     await G.page.waitForFunction(() => document.querySelectorAll('#plist .chip').length === 3);
     await shot(A, 'siswa-lobby');
     await noOverflow(A, 'siswa lobby');
+    // Ajak teman via WhatsApp (mode kode): tautan berisi PIN, tanpa kode undangan
+    const ajak = decodeURIComponent((await A.page.getAttribute('.invite .btn.wa', 'href')).replace('https://wa.me/?text=', ''));
+    assert.ok(ajak.includes(`/cerita?pin=${pin}`) && !ajak.includes('&u=') && ajak.includes(`*${pin}*`), 'ajakan siswa: ' + ajak);
+    // 🏠 di halaman masuk (belum bergabung) langsung ke beranda
+    await D.page.click('.hd .home');
+    await D.page.waitForURL(`${BASE}/`);
 
     await G.page.click('[data-act=start]');
     await Promise.all([A, B, C].map((s) => s.page.waitForSelector('.story-card h2')));
@@ -268,6 +274,11 @@ try {
     await A.page.waitForFunction(() => document.querySelectorAll('details .rv').length === 5);
     await shot(A, 'siswa-final');
     await noOverflow(A, 'siswa final');
+    const hasil = decodeURIComponent((await A.page.getAttribute('.btn.wa', 'href')).replace('https://wa.me/?text=', ''));
+    assert.match(hasil, /peringkat \*#1\* dari 3 pemain/, 'bagikan hasil: ' + hasil);
+    // 🏠 di hasil akhir: tanpa konfirmasi, langsung ke beranda
+    await B.page.click('a.btn[data-act=home]');
+    await B.page.waitForURL(`${BASE}/`);
     await G.page.waitForSelector('.tbl tr.click', { timeout: 15000 });
     await shot(G, 'guru-final');
     const res = await until(async () => (await fsList('results'))[0], 10000, 'arsip hasil di Firestore');
@@ -316,9 +327,32 @@ try {
     await noOverflow(E, 'undangan siswa');
     await join(E, 'Eka', '4B');
     await joined(E);
+    // Siswa mengajak teman: tautan sama dengan undangan guru (kode undangan ikut), teman bisa masuk
+    const ajakE = decodeURIComponent((await E.page.getAttribute('.invite .btn.wa', 'href')).replace('https://wa.me/?text=', ''));
+    const linkE = ajakE.match(/https?:\/\/\S+/)[0];
+    assert.equal(linkE, link.replace('&emu=1', ''), 'ajakan siswa = tautan undangan');
+    const X = await siswaUndangan('Xena', '4B', linkE + '&emu=1');
+    all.push(X);
+    await joined(X);
+    await G.page.waitForFunction(() => document.querySelectorAll('#plist .chip').length === 2);
+    // 🏠 di ruang tunggu → konfirmasi → nama dihapus dari daftar pemain
+    await X.page.click('.hd .home');
+    await X.page.waitForURL(`${BASE}/`);
     await G.page.waitForFunction(() => document.querySelectorAll('#plist .chip').length === 1);
+    const Y = await siswaUndangan('Yuda', '4B', linkE + '&emu=1');
+    all.push(Y);
+    await joined(Y);
+    await G.page.waitForFunction(() => document.querySelectorAll('#plist .chip').length === 2);
     await G.page.click('[data-act=start]');
-    await E.page.waitForSelector('.story-card h2');
+    await Promise.all([E, Y].map((s) => s.page.waitForSelector('.story-card h2')));
+    // 🏠 di tengah permainan → konfirmasi → ke beranda; tercatat offline, bisa kembali dengan PIN yang sama
+    await Y.page.click('.hd .home');
+    await Y.page.waitForURL(`${BASE}/`);
+    await until(async () => (await rtdb('GET', `kc/${pin}/players/${Y.uid}/online`)) === false, 10000, 'Yuda tercatat offline');
+    assert.ok(await rtdb('GET', `kc/${pin}/players/${Y.uid}/name`), 'nama Yuda tetap di daftar pemain');
+    await Y.page.goto(`${BASE}/cerita?emu=1`);
+    await Y.page.waitForSelector('.story-card h2', { timeout: 15000 });
+    await Y.ctx.close();
     const F = await siswaUndangan('Fajar', '4B', link);
     all.push(F);
     await F.page.waitForFunction(() => /sudah dimulai/.test(document.querySelector('#jerr')?.textContent || ''));

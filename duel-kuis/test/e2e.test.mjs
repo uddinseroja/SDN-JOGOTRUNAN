@@ -59,7 +59,7 @@ async function player(name, school = 'SDN 1 Sukamaju', prov = 'Jawa Timur') {
   await page.fill('#pSchool', school);
   await page.selectOption('#pProv', prov);
   await page.click('[data-act=saveProf]');
-  await page.waitForFunction(() => /🟢 \d+\/90 pemain online/.test(document.querySelector('#cnt')?.textContent || ''));
+  await page.waitForFunction(() => /🟢 \d+\/90 online/.test(document.querySelector('#cnt')?.textContent || ''));
   const uid = await page.evaluate(() => window.__dk.uid);
   return { name, ctx, page, net, uid };
 }
@@ -104,6 +104,25 @@ try {
     assert.equal(await page.textContent('.stat:nth-child(2) b'), String(BANK.length));
     assert.equal(await page.locator('.subj span').count(), 5);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'tidak boleh ada gulir ke samping');
+    // Menu atas: tombol Main Game 1 (Duel Kuis) dan Main Game 2 (Kartu Cerita)
+    assert.ok(await page.isVisible('#navG1') && await page.isVisible('#navG2'), 'tombol Game 1 & Game 2 tampil di HP');
+    assert.equal(await page.getAttribute('#navG1', 'href'), 'main');
+    assert.equal(await page.getAttribute('#navG2', 'href'), 'cerita');
+    // Ajak teman via WhatsApp: pesan berisi alamat situs
+    const wa = await page.getAttribute('.cta .js-wa', 'href');
+    assert.ok(wa.startsWith('https://wa.me/?text='), 'tautan WhatsApp');
+    const waText = decodeURIComponent(wa.slice('https://wa.me/?text='.length));
+    assert.ok(waText.includes(home) && /Game 1: Duel Kuis/.test(waText) && /Game 2: Kartu Cerita/.test(waText), 'pesan ajakan: ' + waText);
+    for (const vp of [{ width: 360, height: 740 }, { width: 1280, height: 800 }]) {
+      await page.setViewportSize(vp);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `tidak melebar di lebar ${vp.width}`);
+      const r1 = await page.locator('#navG1').boundingBox(), r2 = await page.locator('#navG2').boundingBox();
+      assert.ok(r1.x + r1.width <= vp.width && r2.x + r2.width <= vp.width, `tombol menu muat di lebar ${vp.width}`);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#navG1');
+    await page.waitForURL(/\/main$/);
+    await page.goto(home);
     await page.click('.cta a.btn.pri');
     await page.waitForURL(/\/main$/);
     await page.goto(home + '?room=abcde');
@@ -122,6 +141,9 @@ try {
     await page.goto(home + '#cerita');
     await page.click('.kbtns a[href=guru]');
     await page.waitForURL(/\/guru$/);
+    await page.goto(home);
+    await page.click('#navG2');
+    await page.waitForURL(/\/cerita$/);
     await page.close();
   });
 
@@ -140,6 +162,10 @@ try {
     const list = await txt(A, '.plist');
     assert.ok(list.includes('SDN Menteng 01') && list.includes('Jakarta'), 'ruang tunggu menampilkan sekolah & provinsi');
     assert.equal(await B.page.$('[data-act=start]'), null, 'pemain biasa tidak punya tombol Mulai');
+    // Undang teman ke room via WhatsApp: tautan langsung masuk room
+    const inv = decodeURIComponent((await A.page.getAttribute('.btn.wa', 'href')).replace('https://wa.me/?text=', ''));
+    assert.ok(inv.includes(`/main?room=${room1}`) && inv.includes('Ani') && inv.includes(room1), 'pesan undangan room: ' + inv);
+    assert.ok(await A.page.isVisible('.hd .home'), 'tombol beranda di ruang tunggu');
     await shot(A, '1-ruang-tunggu');
     const meta = await admin('GET', `rooms/${room1}/meta`);
     assert.equal(meta.count, 3);
@@ -182,6 +208,9 @@ try {
     assert.equal(lb[A.uid].points, board[A.uid], 'leaderboard = board');
     assert.equal(lb[A.uid].wins, 1);
     assert.equal(lb[B.uid].games, 1);
+    const hasil = decodeURIComponent((await A.page.getAttribute('.btn.wa', 'href')).replace('https://wa.me/?text=', ''));
+    assert.match(hasil, new RegExp(`peringkat \\*1\\* dari 3 pemain dengan \\*${board[A.uid]} poin\\*`), 'bagikan hasil: ' + hasil);
+    assert.ok(await A.page.isVisible('a.btn[data-act=goHome]'), 'tombol kembali ke beranda di hasil akhir');
     await shot(A, '4-hasil-akhir');
     for (const p of [B, C]) assert.equal(p.net.answers, 0, `${p.name} (bukan host) tidak pernah mengunduh node answers`);
     assert.ok(A.net.answers > 0, 'host mengunduh answers');
@@ -205,7 +234,21 @@ try {
     await I.page.waitForSelector('button.opt', { timeout: 20000 });
     assert.equal(await I.page.evaluate(() => window.__dk.room), code, 'kembali ke room yang sama');
     assert.equal(await admin('GET', `rooms/${code}/players/${I.uid}/online`), true, 'status online kembali true');
+    // D di lobi: tombol ajak teman (WhatsApp) + 🏠 Beranda langsung ke halaman depan
+    const ajak = decodeURIComponent((await D.page.getAttribute('.invite .btn.wa', 'href')).replace('https://wa.me/?text=', ''));
+    assert.ok(ajak.includes(`127.0.0.1:${PORT}/main`), 'ajakan berisi alamat game: ' + ajak);
+    await D.page.click('.hd .home');
+    await D.page.waitForURL(`http://127.0.0.1:${PORT}/`);
+    // Di ruang tunggu: 🏠 Beranda → konfirmasi → keluar room dengan rapi
     await Promise.all([H, I, D].map((p) => p.ctx.close()));
+    const P = await player('Pino');
+    await P.page.click('[data-act=create]');
+    await P.page.waitForSelector('.code');
+    const pc = (await txt(P, '.code')).trim();
+    await P.page.click('.hd .home');
+    await P.page.waitForURL(`http://127.0.0.1:${PORT}/`);
+    await until(async () => !(await admin('GET', `rooms/${pc}/players/${P.uid}`)), 10000, 'Pino keluar dari room');
+    await P.ctx.close();
   });
 
   // ------------------------------------------------------------------

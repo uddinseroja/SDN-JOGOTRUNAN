@@ -5,6 +5,7 @@ import {
   QS, EMU, LIMIT, JENIS, $, esc, load, save, medal, fmtSec, nameKey, cleanName, NAME_RE, KELAS_RE,
   fb, configured, now, boot, R, sfx, unlockAudio, toggleMute, isMuted, confetti, ringHtml, setRing, illo, katName, katEmo, toast, busy,
 } from './common.js';
+import { waBtn, siteRoot } from '../share.js';
 
 // Tautan undangan WhatsApp: /cerita?pin=123456&u=KODERAHASIA
 const INV = /^[A-Za-z0-9]{12,40}$/.test(QS.get('u') || '') ? QS.get('u') : '';
@@ -30,7 +31,19 @@ function show(scr) {
   }
   v.upd?.();
 }
-const top = (extra = '') => `<header class="hd"><div class="logo">🃏 Kartu Cerita <small>5W1H</small></div>${extra}<button class="icon" data-act="mute" aria-label="Suara">${isMuted() ? '🔇' : '🔊'}</button></header>`;
+const top = (extra = '') => `<header class="hd"><a class="icon home" href="./" data-act="home" aria-label="Kembali ke beranda Go Pintar" title="Beranda">🏠</a><div class="logo">🃏 Kartu Cerita <small>5W1H</small></div>${extra}<button class="icon" data-act="mute" aria-label="Suara">${isMuted() ? '🔇' : '🔊'}</button></header>`;
+const homeBtn = '<a class="btn ghost" href="./" data-act="home">🏠 Kembali ke Beranda</a>';
+// Ajak teman lewat WhatsApp. Mode kode PIN: tautan berisi PIN. Mode undangan: tautan undangan yang sama
+// dengan milik siswa ini (kode rahasianya disimpan di HP saat menerima undangan).
+const invTok = () => (S.meta?.masuk === 'wa' ? (S.pin === QS.get('pin') && INV) || load('inv_' + S.pin) || '' : '');
+function friendText() {
+  const m = S.meta || {};
+  const base = siteRoot() + 'cerita';
+  const tok = invTok();
+  const link = tok ? `${base}?pin=${S.pin}&u=${tok}` : `${base}?pin=${S.pin}`;
+  return `🃏 Ayo ikut main *Kartu Cerita 5W1H* bareng aku!\n📚 ${m.title || 'Misteri Cerita'}\n\n👉 Ketuk untuk masuk:\n${link}\n${tok ? '' : `(atau buka ${base} lalu ketik PIN *${S.pin}*)\n`}\nIsi nama dan kelas, lalu tunggu guru memulai. Jangan sampai ketinggalan! 📖`;
+}
+const resultText = (r, nilai, n) => `🏆 Aku dapat *${r.s} poin* (nilai ${nilai}) dan peringkat *#${r.rank}* dari ${n} pemain di Kartu Cerita 5W1H *Go Pintar*!\n📖 Yuk latihan membaca dan main bareng juga:\n${siteRoot()}`;
 const hostBanner = () => (S.meta && S.meta.hostOn === false ? '<div class="banner">⏳ Guru terputus. Tunggu sebentar, permainan akan berlanjut saat guru tersambung lagi.</div>' : '');
 const round = () => (S.st ? `<span class="pill">📖 Cerita ${S.st.r + 1}/${S.meta?.rounds || 1}</span>` : '');
 const myAns = (r) => (S.my[r] ||= load(`a_${S.pin}_${r}`) || {});
@@ -62,7 +75,7 @@ const V = {
 <p class="err" id="jerr" role="alert"></p>
 <button class="btn pri big" type="submit">🚀 Masuk Permainan</button>
 </form>
-<p class="foot"><a href="./">← Go Pintar</a></p>`;
+<p class="foot"><a href="./">🏠 Kembali ke Beranda Go Pintar</a></p>`;
     },
   },
 
@@ -82,7 +95,7 @@ const V = {
 <p class="err" id="jerr" role="alert"></p>
 <button class="btn pri big" type="submit">🚀 Terima Undangan &amp; Masuk</button>
 </form>
-<p class="foot"><a href="./">← Go Pintar</a></p>`;
+<p class="foot"><a href="./">🏠 Kembali ke Beranda Go Pintar</a></p>`;
     },
   },
 
@@ -95,7 +108,8 @@ const V = {
 <div class="card center"><div class="wait-deck" aria-hidden="true">${JENIS.map((j, i) => `<span style="--c:${j.c};--i:${i}">${j.emo}</span>`).join('')}</div>
 <h2>Hai, ${esc(m.name)}! 👋</h2><p>Kamu sudah masuk ke <b>${esc(S.meta?.title || 'permainan')}</b>.<br>Tunggu guru memulai permainan…</p>
 <p class="pinline">PIN <b>${esc(S.pin)}</b> · Kelas ${esc(m.kelas)}</p></div>
-<div class="card"><h3>👥 ${Object.keys(S.pl).length} pemain sudah masuk</h3><div class="chips">${names}</div></div>
+<div class="card"><h3>👥 ${Object.keys(S.pl).length} pemain sudah masuk</h3><div class="chips">${names}</div>
+${S.meta?.masuk === 'wa' && !invTok() ? '' : `<div class="invite"><p class="mut sm">Ada teman sekelas yang belum masuk? Ajak lewat WhatsApp:</p>${waBtn(friendText())}</div>`}</div>
 <div class="card tips"><b>Cara bermain</b><ol><li>📖 Baca cerita sampai waktu habis.</li><li>🃏 Cerita hilang, muncul 5 kartu: <b>Siapa, Apa, Di mana, Mengapa, Bagaimana</b>.</li><li>⚡ Jawab benar dan cepat untuk poin terbanyak. Jawaban tidak bisa diubah!</li></ol></div>
 <button class="link" data-act="leave">Keluar dari permainan</button>`;
     },
@@ -174,12 +188,14 @@ ${review(rv, rs)}
 <p class="mut sm">Skor: <b>${meRow.s}</b> poin (ketepatan + kecepatan)</p></div>
 <div class="card"><h3>📊 Peringkat Lengkap</h3><ol class="rank">${rows.map(rankRow).join('')}</ol></div>
 <div class="card"><h3>📚 Pembahasan</h3>${rounds.length ? rounds.map((r) => `<details${rounds.length === 1 ? ' open' : ''}><summary>Cerita ${r + 1}: ${esc(S.rv[r].judul)}</summary>${review(S.rv[r], S.rs[r] || { a: {} })}</details>`).join('') : '<p class="mut">Memuat pembahasan…</p>'}</div>
-<button class="btn pri" data-act="again">🔁 Main Lagi (PIN baru)</button>`;
+${meRow.rank !== '-' ? waBtn(resultText(meRow, nilai, rows.length), 'Bagikan Hasil ke WhatsApp') : ''}
+<button class="btn pri" data-act="again">🔁 Main Lagi (PIN baru)</button>
+${homeBtn}`;
     },
   },
 
-  ended: { html: () => `${top()}<div class="card center"><div class="big">🏁</div><h2>Permainan sudah selesai</h2><p>Permainan ini sudah ditutup oleh guru.</p><button class="btn pri" data-act="again">🔑 Masuk Permainan Lain</button></div>` },
-  kicked: { html: () => `${top()}<div class="card center"><div class="big">🚪</div><h2>Kamu keluar dari permainan</h2><p>Guru mengeluarkanmu dari daftar pemain. Jika ini keliru, minta guru lalu masuk lagi dengan PIN.</p><button class="btn pri" data-act="again">🔑 Masuk Lagi</button></div>` },
+  ended: { html: () => `${top()}<div class="card center"><div class="big">🏁</div><h2>Permainan sudah selesai</h2><p>Permainan ini sudah ditutup oleh guru.</p><button class="btn pri" data-act="again">🔑 Masuk Permainan Lain</button>${homeBtn}</div>` },
+  kicked: { html: () => `${top()}<div class="card center"><div class="big">🚪</div><h2>Kamu keluar dari permainan</h2><p>Guru mengeluarkanmu dari daftar pemain. Jika ini keliru, minta guru lalu masuk lagi dengan PIN.</p><button class="btn pri" data-act="again">🔑 Masuk Lagi</button>${homeBtn}</div>` },
 };
 
 function card(c, i, ans, wide) {
@@ -244,6 +260,7 @@ async function join(ev) {
       const tok = pin === QS.get('pin') ? INV : '';
       if (!tok) return err('Permainan ini khusus undangan. Buka tautan undangan dari gurumu (misalnya di WhatsApp), lalu isi nama dan kelas.');
       try { await D.set(R(`kc/${pin}/tick/${S.uid}`), tok); } catch { return err('Tautan undangan tidak berlaku. Minta tautan baru dari gurumu.'); }
+      save('inv_' + pin, tok);
     }
     const key = nameKey(name, kelas);
     try {
@@ -332,6 +349,22 @@ function gone() {
   stop(); S.joined = false; save('cur', null); show('ended');
 }
 function kicked() { stop(); S.joined = false; save('cur', null); show('kicked'); }
+// 🏠 Beranda: saat masih dalam permainan minta konfirmasi. Di ruang tunggu, nama dihapus dari daftar pemain;
+// di tengah permainan siswa tercatat offline dan bisa masuk lagi dengan PIN yang sama.
+async function goHome() {
+  const inGame = S.joined && S.st && S.st.ph !== 'final';
+  if (inGame) {
+    if (!confirm(S.st.ph === 'lobby' ? 'Keluar dari ruang tunggu dan kembali ke beranda?' : 'Permainan masih berjalan. Kembali ke beranda? Kamu bisa masuk lagi dengan PIN yang sama.')) return;
+    if (S.meta?.status === 'lobby') {
+      const p = S.pl[S.uid];
+      const pin = S.pin;
+      stop(); S.joined = false; save('cur', null);
+      if (p) await fb.D.update(R(`kc/${pin}`), { [`players/${S.uid}`]: null, [`names/${p.key}`]: null }).catch(() => {});
+    }
+    // Di tengah permainan: cukup pindah halaman; onDisconnect menandai siswa offline dan PIN tetap tersimpan.
+  }
+  location.href = './';
+}
 async function leave() {
   if (!confirm('Keluar dari permainan?')) return;
   const p = S.pl[S.uid];
@@ -373,6 +406,7 @@ document.addEventListener('click', (e) => {
   if (act === 'mute') { toggleMute(); b.textContent = isMuted() ? '🔇' : '🔊'; return; }
   if (act === 'reload') return location.reload();
   if (act === 'leave') return leave();
+  if (act === 'home') { e.preventDefault(); return goHome(); }
   if (act === 'again') { save('cur', null); location.href = location.pathname + (EMU ? '?emu=1' : ''); return; }
   if (act === 'open') { unlockAudio(); sfx('flip'); S.open = +b.dataset.i; render(); return; }
   if (act === 'ans') return answer(+b.dataset.i, +b.dataset.v);

@@ -309,14 +309,21 @@ gratis untuk proyek baru.
      **kelas**, lalu tekan **🚀 Masuk Permainan**.
 2. Jika nama sudah dipakai teman sekelas, tambahkan inisial, misalnya "Budi S". Jika muncul pesan "khusus
    undangan", minta tautan undangan dari guru.
-3. Tunggu di ruang tunggu sampai guru menekan Mulai.
+3. Tunggu di ruang tunggu sampai guru menekan Mulai. Ada teman sekelas yang belum masuk? Tekan
+   **💬 Ajak Teman via WhatsApp**. Pada mode kode PIN, tautannya berisi PIN; pada mode undangan, tautannya
+   sama dengan undangan guru (jadi teman yang menerimanya bisa ikut masuk sebelum permainan dimulai).
 4. **Baca cerita** dengan teliti sampai hitung mundur habis. Ingat **siapa** tokohnya, **apa** yang terjadi,
    **di mana**, **mengapa**, dan **bagaimana**.
 5. Cerita hilang dan muncul **5 kartu**. Ketuk kartu untuk membukanya, lalu ketuk salah satu pilihan **A, B, C,
    atau D**. **Jawaban langsung terkirim dan tidak bisa diubah**, jadi pikirkan dulu.
 6. Makin cepat dan tepat, makin besar poinmu.
 7. Lihat hasil: jawaban benar ✅/salah ❌, kunci, dan pembahasan.
-8. Di akhir permainan, lihat podium, peringkat, nilai, dan pembahasan semua cerita.
+8. Di akhir permainan, lihat podium, peringkat, nilai, dan pembahasan semua cerita. Tekan
+   **💬 Bagikan Hasil ke WhatsApp** untuk memamerkan skor, atau **🏠 Kembali ke Beranda**.
+
+Tombol **🏠** di kiri atas selalu kembali ke halaman depan Go Pintar. Jika permainan masih berjalan, muncul
+konfirmasi dulu. Keluar dari ruang tunggu menghapus namamu dari daftar; keluar di tengah permainan membuatmu
+tercatat offline, dan kamu bisa masuk lagi dengan PIN yang sama.
 
 Jika HP mati atau internet putus, buka lagi `/cerita` di HP yang sama. Kamu langsung kembali ke permainan.
 

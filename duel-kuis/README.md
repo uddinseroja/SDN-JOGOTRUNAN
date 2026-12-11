@@ -12,11 +12,16 @@ Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Databa
   menekan **▶ Mulai** sendiri.
 - **🔑 Gabung dengan Kode**: masukkan kode 5 huruf dari guru/teman. Tautan `…/?room=KODE` juga bisa dipakai.
 - Pemain yang mencoba masuk setelah duel dimulai mendapat pesan **"Duel sudah berjalan"**.
+- **💬 Ajak teman via WhatsApp**: di lobi (tautan game), di ruang tunggu (tautan `…/main?room=KODE` yang
+  langsung membuka room), dan di hasil akhir (bagikan peringkat & skor). Tombol membuka `https://wa.me/?text=…`
+  dengan pesan yang sudah terisi.
+- **🏠 Beranda** di bagian atas halaman pemain untuk kembali ke halaman depan (di ruang tunggu/duel ada konfirmasi).
 
 **Game kedua: 🃏 Kartu Cerita 5W1H — Misteri Cerita** (latihan membaca pemahaman). Guru login Google di
 `/guru`, membuat permainan, lalu mengundang siswa lewat **tautan WhatsApp** atau **kode PIN** 6 angka. Siswa
 membaca cerita sampai waktu habis, lalu menjawab 5 kartu: Siapa, Apa, Di mana, Mengapa, Bagaimana. Ada bank cerita, impor/ekspor CSV,
-unduh Excel, dan cetak laporan. Panduan lengkap (struktur database, instalasi, panduan guru dan siswa):
+unduh Excel, dan cetak laporan. Siswa juga bisa mengajak teman sekelas lewat WhatsApp dari ruang tunggu
+dan membagikan hasilnya di akhir permainan. Panduan lengkap (struktur database, instalasi, panduan guru dan siswa):
 **[KARTU-CERITA.md](KARTU-CERITA.md)**.
 
 ## Isi folder
@@ -41,7 +46,7 @@ unduh Excel, dan cetak laporan. Panduan lengkap (struktur database, instalasi, p
 
 | Alamat | Isi |
 |---|---|
-| `/` | Halaman landing: perkenalan Go Pintar, fitur, cara main, 3 mode, info untuk guru, FAQ, dan tombol **Main** |
+| `/` | Halaman landing: perkenalan Go Pintar, fitur, cara main, 3 mode, info untuk guru, FAQ. Menu atas berisi tombol **▶ Main Game 1** (Duel Kuis) dan **▶ Main Game 2** (Kartu Cerita), plus tombol **Ajak Teman via WhatsApp** |
 | `/main` | Game. Tautan `/main?room=KODE` langsung membuka room tersebut |
 | `/?room=KODE` | Diteruskan otomatis ke `/main?room=KODE` (tautan lama tetap jalan) |
 | `/cerita` | Kartu Cerita 5W1H untuk siswa: ketik kode PIN, atau buka tautan undangan WhatsApp dari guru |
