@@ -77,8 +77,13 @@ Versi langsung: <https://go-pintar.web.app/cerita> dan <https://go-pintar.web.ap
 💎 Kejujuran dan karakter · 🧭 Petualangan.
 
 **Tampilan**: berwarna, mengutamakan HP, animasi kartu dibagikan/dibalik/menghilang, hitung mundur berbentuk
-cincin (berkedip merah 5 detik terakhir + bunyi detik), efek suara (dibuat langsung oleh browser, tanpa file
-suara, bisa dimatikan dengan tombol 🔊), konfeti, dan podium.
+cincin (berkedip merah 5 detik terakhir + bunyi detik), efek suara, konfeti, dan podium.
+
+**Musik latar** yang berganti mengikuti babak: musik ceria saat **mulai** (masuk & ruang tunggu), musik tenang
+saat **membaca** cerita, musik misteri saat **membuka kartu**, lalu fanfare juara dan musik penutup saat
+**selesai** (podium). Musik dan efek suara dibuat langsung oleh browser (tanpa file suara, tidak memakan kuota
+Hosting), mulai setelah siswa menyentuh layar, berhenti saat HP dikunci/aplikasi di latar belakang, dan
+keduanya bisa dimatikan sekaligus dengan tombol **🔊** di kanan atas (pilihan diingat di HP).
 
 ---
 
@@ -86,11 +91,12 @@ suara, bisa dimatikan dengan tombol 🔊), konfeti, dan podium.
 
 | File | Fungsi |
 |---|---|
-| `public/cerita.html` | Halaman siswa siap pakai (satu file ±42 KB, gzip ±15 KB) |
+| `public/cerita.html` | Halaman siswa siap pakai (satu file ±56 KB, gzip ±20 KB, termasuk musik) |
 | `public/guru.html` | Panel guru siap pakai (satu file ±98 KB, gzip ±34 KB; berisi 12 contoh cerita) |
 | `src/cerita/siswa.js` | Kode halaman siswa |
 | `src/cerita/guru.js` | Kode panel guru: login, bank cerita, pengatur permainan, pemeriksa jawaban, hasil |
 | `src/cerita/common.js` | Kode bersama: Firebase, suara, konfeti, hitung mundur, ilustrasi, daftar kategori |
+| `src/music.js` | Musik latar (dipakai bersama Duel Kuis): lagu mulai, baca, misteri, selesai, dan fanfare juara |
 | `src/cerita/contoh.js` | 12 contoh cerita (hanya masuk ke panel guru karena berisi kunci jawaban) |
 | `src/cerita/ekspor.js` | Baca/tulis CSV dan pembuat file Excel `.xlsx` (tanpa pustaka tambahan) |
 | `src/cerita/cerita.css`, `src/cerita/page.html` | Gaya tampilan dan kerangka HTML kedua halaman |
@@ -324,6 +330,9 @@ gratis untuk proyek baru.
 Tombol **🏠** di kiri atas selalu kembali ke halaman depan Go Pintar. Jika permainan masih berjalan, muncul
 konfirmasi dulu. Keluar dari ruang tunggu menghapus namamu dari daftar; keluar di tengah permainan membuatmu
 tercatat offline, dan kamu bisa masuk lagi dengan PIN yang sama.
+
+Tombol **🔊** di kanan atas mematikan/menyalakan musik dan efek suara. Matikan jika bermain di kelas yang perlu
+tenang, atau pakai earphone.
 
 Jika HP mati atau internet putus, buka lagi `/cerita` di HP yang sama. Kamu langsung kembali ke permainan.
 

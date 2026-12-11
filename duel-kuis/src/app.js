@@ -2,6 +2,7 @@
 // Semua logika permainan dihitung oleh HOST; pemain biasa hanya menulis jawabannya sendiri.
 import { BANK, BANK_V, KAT } from './soal.js';
 import { waBtn, siteRoot, copyText } from './share.js';
+import * as M from './music.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/firebase-';
 const CFG = window.FIREBASE_CONFIG || {};
@@ -90,7 +91,40 @@ function show(name) {
     app.innerHTML = v.html();
   }
   if (v.upd) v.upd();
+  bgm(name);
 }
+
+// ---------- Musik: Mulai (lobi & ruang tunggu) → Tanding (soal) → Selesai (hasil) ----------
+const TRACK = { quiz: 'tanding', reveal: 'tanding', final: 'selesai' };
+function bgm(scr) {
+  const t = TRACK[scr] || 'mulai';
+  if (t === S.trk) return;
+  const prev = S.trk;
+  S.trk = t;
+  if (t === 'tanding' && prev) M.sting('go', 'tanding');            // jingle "Mulai!" lalu musik tanding
+  else if (t === 'selesai' && prev === 'tanding') M.sting('menang', 'selesai'); // fanfare juara
+  else M.play(t);
+}
+function musBtn() {
+  const b = $('#mus');
+  if (!b) return;
+  const on = M.isOn();
+  b.textContent = on ? '🎵' : '🔇';
+  b.classList.toggle('off', !on);
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? 'Matikan musik' : 'Nyalakan musik');
+}
+M.setOn(load('music') !== false);
+musBtn();
+$('#mus')?.addEventListener('click', () => {
+  M.unlock();
+  M.setOn(!M.isOn());
+  save('music', M.isOn());
+  musBtn();
+  toast(M.isOn() ? '🎵 Musik nyala' : '🔇 Musik mati');
+});
+// Browser baru mengizinkan suara setelah pemain menyentuh layar.
+['pointerdown', 'keydown', 'touchend'].forEach((ev) => addEventListener(ev, () => M.unlock(), { passive: true }));
 
 function ranking() {
   const arr = Object.keys(S.pl).map((uid) => ({ uid, ...S.pl[uid], score: S.bd[uid] || 0 }));
@@ -883,6 +917,6 @@ function tick() {
   if (S.scr === 'lobby' && S.presence && !S.offline && !document.hidden && Date.now() - S.cntAt > 30000) { S.cntAt = Date.now(); gate(true); }
 }
 setInterval(tick, 250);
-if (EMU) window.__dk = S; // hanya untuk uji otomatis dengan emulator
+if (EMU) { window.__dk = S; window.__mus = M.state; } // hanya untuk uji otomatis dengan emulator
 
 boot();

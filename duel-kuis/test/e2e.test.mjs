@@ -64,6 +64,7 @@ async function player(name, school = 'SDN 1 Sukamaju', prov = 'Jawa Timur') {
   return { name, ctx, page, net, uid };
 }
 const txt = (p, sel) => p.page.textContent(sel);
+const mus = (p) => p.page.evaluate(() => window.__mus());
 async function joinByCode(p, code) {
   await p.page.fill('#code', code);
   await p.page.click('[data-act=join]');
@@ -167,6 +168,9 @@ try {
     assert.ok(inv.includes(`/main?room=${room1}`) && inv.includes('Ani') && inv.includes(room1), 'pesan undangan room: ' + inv);
     assert.ok(await A.page.isVisible('.hd .home'), 'tombol beranda di ruang tunggu');
     await shot(A, '1-ruang-tunggu');
+    // Musik: "mulai" di ruang tunggu, menyala setelah pemain menyentuh layar
+    assert.deepEqual(await mus(A), { on: true, ready: true, want: 'mulai', cur: 'mulai', ctx: 'running' }, 'musik mulai di ruang tunggu');
+    assert.ok(await A.page.isVisible('#mus'), 'tombol musik tampil');
     const meta = await admin('GET', `rooms/${room1}/meta`);
     assert.equal(meta.count, 3);
     assert.equal(meta.maxPlayers, 6, 'batas default 6');
@@ -174,7 +178,11 @@ try {
     for (let q = 0; q < 5; q++) {
       await waitQuestion([A, B, C], q);
       const k = await answerKey(room1, q);
-      if (q === 0) await shot(B, '2-soal');
+      if (q === 0) {
+        await shot(B, '2-soal');
+        const m = await mus(B);
+        assert.ok(m.want === 'tanding' && m.cur === 'tanding', 'musik tanding saat soal: ' + JSON.stringify(m));
+      }
       await A.page.click(`button.opt[data-i="${k.ok}"]`);
       await B.page.waitForFunction(() => /⚡ 1\/3 sudah menjawab/.test(document.querySelector('#ansd').textContent));
       await sleep(600);
@@ -212,6 +220,14 @@ try {
     assert.match(hasil, new RegExp(`peringkat \\*1\\* dari 3 pemain dengan \\*${board[A.uid]} poin\\*`), 'bagikan hasil: ' + hasil);
     assert.ok(await A.page.isVisible('a.btn[data-act=goHome]'), 'tombol kembali ke beranda di hasil akhir');
     await shot(A, '4-hasil-akhir');
+    // Musik selesai (setelah fanfare juara) + tombol musik mati/nyala, pilihan tersimpan
+    await A.page.waitForFunction(() => window.__mus().cur === 'selesai');
+    await A.page.click('#mus');
+    assert.deepEqual(await mus(A), { on: false, ready: true, want: 'selesai', cur: null, ctx: 'running' }, 'musik mati');
+    assert.equal(await A.page.textContent('#mus'), '🔇');
+    assert.equal(await A.page.evaluate(() => localStorage.getItem('dk_music')), 'false', 'pilihan musik disimpan');
+    await A.page.click('#mus');
+    assert.equal((await mus(A)).cur, 'selesai', 'musik nyala lagi');
     for (const p of [B, C]) assert.equal(p.net.answers, 0, `${p.name} (bukan host) tidak pernah mengunduh node answers`);
     assert.ok(A.net.answers > 0, 'host mengunduh answers');
     log(`  unduhan websocket per pemain: host ${A.net.rx} B, pemain ${B.net.rx} B / ${C.net.rx} B`);
@@ -374,7 +390,7 @@ try {
     await admin('PATCH', 'presence', del);
     await page.click('[data-act=retry]');
     await page.waitForFunction(() => /🟢 \d+\/90/.test(document.querySelector('#cnt')?.textContent || ''));
-    assert.equal(await admin('GET', `presence/${uid}`), true, 'masuk setelah server lega');
+    await until(async () => (await admin('GET', `presence/${uid}`)) === true, 10000, 'presence terdaftar setelah server lega');
     await ctx.close();
   });
 

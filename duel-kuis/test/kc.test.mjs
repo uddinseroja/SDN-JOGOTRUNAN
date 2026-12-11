@@ -66,6 +66,7 @@ async function guru(id = 'guru1') {
   g.uid = await g.page.evaluate(() => window.__kg.user.uid);
   return g;
 }
+const mus = (s) => s.page.evaluate(() => window.__mus());
 async function siswa(name, kelas, pin) {
   const s = await ctxPage(name, { width: 390, height: 844 });
   await s.page.goto(`${BASE}/cerita?emu=1`);
@@ -207,6 +208,7 @@ try {
     await D.page.waitForFunction(() => /sudah dipakai/.test(document.querySelector('#jerr')?.textContent || ''));
     await G.page.waitForFunction(() => document.querySelectorAll('#plist .chip').length === 3);
     await shot(A, 'siswa-lobby');
+    assert.deepEqual(await mus(A), { on: true, ready: true, want: 'mulai', cur: 'mulai', ctx: 'running' }, 'musik mulai di ruang tunggu');
     await noOverflow(A, 'siswa lobby');
     // Ajak teman via WhatsApp (mode kode): tautan berisi PIN, tanpa kode undangan
     const ajak = decodeURIComponent((await A.page.getAttribute('.invite .btn.wa', 'href')).replace('https://wa.me/?text=', ''));
@@ -220,6 +222,7 @@ try {
     assert.equal((await A.page.textContent('.story-card h2')).trim(), kb.judul);
     assert.equal(await A.page.locator('.kcard').count(), 0, 'belum ada pertanyaan saat membaca');
     await shot(A, 'siswa-baca');
+    assert.equal((await mus(A)).cur, 'baca', 'musik tenang saat membaca');
     await noOverflow(A, 'siswa baca');
     const stRead = await rtdb('GET', `kc/${pin}/state`);
     assert.equal(stRead.ph, 'read');
@@ -228,6 +231,11 @@ try {
     await G.page.click('[data-act=skipRead]');
     await Promise.all([A, B, C].map((s) => s.page.waitForSelector('.kcard.closed', { timeout: 10000 })));
     await shot(A, 'siswa-kartu');
+    assert.equal((await mus(A)).cur, 'misteri', 'musik misteri saat membuka kartu');
+    // Tombol 🔊 mematikan suara efek sekaligus musik
+    await B.page.click('.hd [data-act=mute]');
+    assert.equal(await B.page.textContent('.hd [data-act=mute]'), '🔇');
+    assert.deepEqual(await mus(B), { on: false, ready: true, want: 'misteri', cur: null, ctx: 'running' }, 'musik mati bersama suara');
     // Kunci jawaban tidak ada di data yang diterima HP siswa sebelum diperiksa
     const stCards = await rtdb('GET', `kc/${pin}/state`);
     assert.equal(stCards.cards.length, 5);
@@ -273,6 +281,8 @@ try {
     await A.page.waitForFunction(() => /#1/.test(document.querySelector('.you')?.textContent || ''));
     await A.page.waitForFunction(() => document.querySelectorAll('details .rv').length === 5);
     await shot(A, 'siswa-final');
+    await A.page.waitForFunction(() => window.__mus().cur === 'selesai', null, { timeout: 8000 });
+    assert.deepEqual(await mus(B), { on: false, ready: true, want: 'selesai', cur: null, ctx: 'running' }, 'B tetap senyap');
     await noOverflow(A, 'siswa final');
     const hasil = decodeURIComponent((await A.page.getAttribute('.btn.wa', 'href')).replace('https://wa.me/?text=', ''));
     assert.match(hasil, /peringkat \*#1\* dari 3 pemain/, 'bagikan hasil: ' + hasil);

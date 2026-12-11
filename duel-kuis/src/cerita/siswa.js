@@ -6,6 +6,7 @@ import {
   fb, configured, now, boot, R, sfx, unlockAudio, toggleMute, isMuted, confetti, ringHtml, setRing, illo, katName, katEmo, toast, busy,
 } from './common.js';
 import { waBtn, siteRoot } from '../share.js';
+import * as M from '../music.js';
 
 // Tautan undangan WhatsApp: /cerita?pin=123456&u=KODERAHASIA
 const INV = /^[A-Za-z0-9]{12,40}$/.test(QS.get('u') || '') ? QS.get('u') : '';
@@ -30,8 +31,22 @@ function show(scr) {
     v.mount?.();
   }
   v.upd?.();
+  bgm(scr);
 }
-const top = (extra = '') => `<header class="hd"><a class="icon home" href="./" data-act="home" aria-label="Kembali ke beranda Go Pintar" title="Beranda">🏠</a><div class="logo">🃏 Kartu Cerita <small>5W1H</small></div>${extra}<button class="icon" data-act="mute" aria-label="Suara">${isMuted() ? '🔇' : '🔊'}</button></header>`;
+// Musik latar per babak: Mulai (masuk & ruang tunggu) → Baca (cerita) → Misteri (kartu) → Selesai (podium).
+const TRACK = { read: 'baca', vanish: 'misteri', cards: 'misteri', final: 'selesai', ended: null, kicked: null, err: null, setup: null };
+function bgm(scr) {
+  const t = scr in TRACK ? TRACK[scr] : 'mulai';
+  if (t === S.trk) return;
+  const prev = S.trk;
+  S.trk = t;
+  if (t === 'selesai' && prev) M.sting('menang', 'selesai'); // fanfare juara, lalu musik penutup
+  else M.play(t);
+}
+M.setOn(!isMuted());
+// Browser baru mengizinkan suara setelah siswa menyentuh layar.
+['pointerdown', 'keydown', 'touchend'].forEach((ev) => addEventListener(ev, () => M.unlock(), { passive: true }));
+const top = (extra = '') => `<header class="hd"><a class="icon home" href="./" data-act="home" aria-label="Kembali ke beranda Go Pintar" title="Beranda">🏠</a><div class="logo">🃏 Kartu Cerita <small>5W1H</small></div>${extra}<button class="icon" data-act="mute" aria-label="Suara dan musik" title="Suara & musik">${isMuted() ? '🔇' : '🔊'}</button></header>`;
 const homeBtn = '<a class="btn ghost" href="./" data-act="home">🏠 Kembali ke Beranda</a>';
 // Ajak teman lewat WhatsApp. Mode kode PIN: tautan berisi PIN. Mode undangan: tautan undangan yang sama
 // dengan milik siswa ini (kode rahasianya disimpan di HP saat menerima undangan).
@@ -307,7 +322,6 @@ function onState(v) {
   if (prev && prev.ph !== v.ph) {
     if (v.ph === 'read') sfx('start');
     if (v.ph === 'cards') { sfx('phase'); if (prev.ph === 'read') { S.vanish = Date.now() + 1100; setTimeout(render, 1150); } S.open = -1; }
-    if (v.ph === 'final') sfx('end');
   }
   if (v.ph === 'review' || v.ph === 'cards') watchRound(v.r);
   if (v.ph === 'final') loadAll();
@@ -403,7 +417,12 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
-  if (act === 'mute') { toggleMute(); b.textContent = isMuted() ? '🔇' : '🔊'; return; }
+  if (act === 'mute') {
+    toggleMute(); M.unlock(); M.setOn(!isMuted());
+    b.textContent = isMuted() ? '🔇' : '🔊';
+    toast(isMuted() ? '🔇 Suara & musik mati' : '🔊 Suara & musik nyala');
+    return;
+  }
   if (act === 'reload') return location.reload();
   if (act === 'leave') return leave();
   if (act === 'home') { e.preventDefault(); return goHome(); }
@@ -471,4 +490,4 @@ setInterval(() => {
   show('join');
 })();
 function timeout2(p) { return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 10000))]); }
-if (EMU) window.__kc = S;
+if (EMU) { window.__kc = S; window.__mus = M.state; }

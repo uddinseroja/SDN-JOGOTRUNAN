@@ -16,24 +16,31 @@ Aplikasi berjalan sepenuhnya di **paket gratis Firebase Spark** (Realtime Databa
   langsung membuka room), dan di hasil akhir (bagikan peringkat & skor). Tombol membuka `https://wa.me/?text=…`
   dengan pesan yang sudah terisi.
 - **🏠 Beranda** di bagian atas halaman pemain untuk kembali ke halaman depan (di ruang tunggu/duel ada konfirmasi).
+- **🎵 Musik latar** yang berganti mengikuti permainan: musik ceria saat **mulai** (lobi & ruang tunggu), jingle
+  "Mulai!" lalu musik cepat saat **tanding** (soal), dan fanfare juara lalu musik santai saat **selesai** (hasil akhir).
+  Musik dibuat langsung oleh browser (Web Audio, tanpa file lagu, jadi tidak memakan kuota Hosting), mulai setelah
+  pemain menyentuh layar, berhenti saat aplikasi ditutup/di latar belakang, dan bisa dimatikan dengan tombol
+  **🎵** di pojok kanan bawah (pilihan diingat di HP).
 
 **Game kedua: 🃏 Kartu Cerita 5W1H — Misteri Cerita** (latihan membaca pemahaman). Guru login Google di
 `/guru`, membuat permainan, lalu mengundang siswa lewat **tautan WhatsApp** atau **kode PIN** 6 angka. Siswa
 membaca cerita sampai waktu habis, lalu menjawab 5 kartu: Siapa, Apa, Di mana, Mengapa, Bagaimana. Ada bank cerita, impor/ekspor CSV,
 unduh Excel, dan cetak laporan. Siswa juga bisa mengajak teman sekelas lewat WhatsApp dari ruang tunggu
-dan membagikan hasilnya di akhir permainan. Panduan lengkap (struktur database, instalasi, panduan guru dan siswa):
+dan membagikan hasilnya di akhir permainan. Musik latarnya ikut berganti: mulai → membaca (tenang) → kartu
+(misteri) → fanfare juara di podium. Panduan lengkap (struktur database, instalasi, panduan guru dan siswa):
 **[KARTU-CERITA.md](KARTU-CERITA.md)**.
 
 ## Isi folder
 
 | File | Fungsi |
 |---|---|
-| `public/index.html` | Halaman landing (beranda) ±26 KB (gzip ±8 KB): perkenalan, fitur, cara main, mode, info guru, FAQ |
-| `public/main.html` | Aplikasi game siap pakai di alamat `/main`: **satu file terminifikasi ±46 KB** (gzip ±17 KB) |
+| `public/index.html` | Halaman landing (beranda) ±36 KB (gzip ±11 KB): perkenalan, fitur, cara main, mode, info guru, FAQ |
+| `public/main.html` | Aplikasi game siap pakai di alamat `/main`: **satu file terminifikasi ±58 KB** (gzip ±22 KB, termasuk musik) |
 | `public/cerita.html`, `public/guru.html` | Kartu Cerita 5W1H: halaman siswa dan panel guru (lihat `KARTU-CERITA.md`) |
 | `public/manifest.webmanifest`, `public/icon.svg` | Ikon & pemasangan ke layar utama HP (±1 KB) |
 | `src/index.html` | Sumber halaman landing |
 | `src/app.js`, `src/style.css`, `src/main.html` | Kode sumber game yang mudah dibaca |
+| `src/music.js` | Mesin musik (Web Audio) + lagu asli untuk Game 1 dan Game 2; not lagu ditulis sebagai teks dan mudah diubah |
 | `src/soal.js` | Bank soal (di dalam aplikasi, tidak diunduh dari database) |
 | `src/cerita/` | Kode sumber Kartu Cerita 5W1H |
 | `database.rules.json` | Aturan keamanan Realtime Database (Duel Kuis + bagian `kc` untuk Kartu Cerita) |
@@ -136,7 +143,7 @@ Cara aplikasi menjaga agar tetap di bawah batas:
 | **Koneksi** | `presence/{uid}` dihapus otomatis saat putus (`onDisconnect`). Aplikasi di latar belakang > 60 detik memanggil `goOffline()` (dan `goOnline()` saat dibuka lagi). Diam di lobi > 3 menit → diputus otomatis. |
 | **Unduhan** | Data room dipecah (`meta`, `state`, `players`, `board`, `result`). Jawaban (`answers`) **hanya didengar host**; pemain lain cukup membaca penghitung `state/answered`. Host menulis `board` + `result` sekaligus satu kali per soal. Bank soal ada di dalam aplikasi. Papan peringkat dibaca sekali dengan `get()` (20 besar). Tidak pernah mendengarkan root, `rooms`, atau `leaderboard` secara keseluruhan. |
 | **Penyimpanan** | Room dihapus host 60 detik setelah selesai. Saat aplikasi dibuka, room milik sendiri yang tertinggal dihapus. Room berumur > 1 jam diabaikan dan boleh dihapus siapa saja. Entri `lobby/waiting` berumur > 60 detik dibersihkan. |
-| **Hosting** | Game satu file `main.html` ±46 KB (±17 KB setelah gzip) dan landing `index.html` ±26 KB (±8 KB setelah gzip), tanpa gambar besar (emoji/SVG/CSS), tanpa font eksternal. Header `Cache-Control: max-age=3600` di `firebase.json`. SDK Firebase dimuat dari CDN `gstatic.com`, jadi tidak memakan kuota Hosting. |
+| **Hosting** | Game satu file `main.html` ±58 KB (±22 KB setelah gzip, musik dibuat browser tanpa file lagu) dan landing `index.html` ±36 KB (±11 KB setelah gzip), tanpa gambar besar (emoji/SVG/CSS), tanpa font eksternal. Header `Cache-Control: max-age=3600` di `firebase.json`. SDK Firebase dimuat dari CDN `gstatic.com`, jadi tidak memakan kuota Hosting. |
 
 **Gambaran pemakaian** (diukur dengan Firebase Emulator; Firebase juga menghitung overhead SSL/protokol, jadi
 angka sebenarnya sedikit lebih besar):
